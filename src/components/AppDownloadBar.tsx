@@ -9,7 +9,7 @@ const IOS_URL = "https://apps.apple.com/app/id6807151165";
  * Bez animací (výkon), bez zavírání — je trvalý.
  */
 const AppDownloadBar = () => (
-  <div className="fixed bottom-0 left-0 right-0 z-[90] border-t border-primary/30 bg-background/95 backdrop-blur-md">
+  <div className="border-t border-primary/30 bg-background/95 backdrop-blur-md">
     <div className="container mx-auto px-3 py-2 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 min-w-0">
         <Smartphone className="w-4 h-4 text-primary shrink-0" />

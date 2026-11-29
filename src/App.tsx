@@ -82,8 +82,10 @@ const App = () => (
             </Routes>
           </Suspense>
           <LiveChatWidget />
-          <CompareBar />
-          <AppDownloadBar />
+          <div className="fixed bottom-0 inset-x-0 z-[90] flex flex-col pb-[env(safe-area-inset-bottom)] bg-background/95">
+            <AppDownloadBar />
+            <CompareBar />
+          </div>
           </CompareProvider>
         </BrowserRouter>
       </TooltipProvider>

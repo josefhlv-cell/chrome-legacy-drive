@@ -15,7 +15,7 @@ const CompareBar = () => {
   if (!enabled || ids.length < 2 || pathname === "/porovnani-vozidel") return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-md">
+    <div className="border-t border-border/60 bg-background/95 backdrop-blur-md">
       <div className="mx-auto w-full max-w-[1920px] px-4 md:px-12 py-3 flex items-center gap-3 flex-wrap">
         <Scale className="w-4 h-4 text-primary shrink-0" />
         <span className="text-sm font-montserrat text-foreground">

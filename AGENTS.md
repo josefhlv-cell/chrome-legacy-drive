@@ -1,4 +1,5 @@
 # Architecture rules
+- App download and vehicle comparison bars share one bottom-fixed flex stack, with downloads above comparison; natural heights prevent overlap when controls wrap on mobile.
 - All frontend showroom background consumers use the shared Lovable Assets pointer; the edge pipeline mirrors its absolute public URL and proportionally fits the plate to its calibrated canvas, avoiding stale GitHub sources and distortion.
 - Smart Capture showroom inference uses an authenticated Lovable AI endpoint only for the main shot; retain original_url, composite only processed_url, persist attempt/result locally and claim each paid request in storage to prevent upload retries from repeating inference.
 - Bundle the installed ONNX runtime rather than externalizing its bare imports, because the browser requires resolvable runtime modules for local segmentation.

@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { buildSessionZip, downloadBlob, type ExportPhoto, type VehicleInfo } from "@/lib/smartCapture/export";
 import { captureImportMeta, type CaptureImportMeta } from "@/lib/smartCapture/captureMath";
+import { vinCaptureState } from "@/lib/smartCapture/vinCapture";
 import type { ShotType } from "@/lib/smartCapture/types";
 import type { BufferedPhoto } from "./NewVehiclePhotoUploader";
 
@@ -31,7 +32,7 @@ type SessionRow = {
   has_360: boolean;
   vin: string;
   decoded_data: Record<string, unknown>;
-  metadata?: { vehicle_info?: Partial<VehicleInfo> };
+  metadata?: { vehicle_info?: Partial<VehicleInfo>; vin_capture?: { status: string; completed_at: string } };
 };
 
 type PhotoRow = {
@@ -118,7 +119,7 @@ export default function SmartDashboardDialog({ open, onOpenChange, onImport }: P
       }
       const decoded = (selected.decoded_data ?? {}) as Record<string, unknown>;
       const info = selected.metadata?.vehicle_info ?? {};
-      onImport(buffered, captureImportMeta(info, decoded, selected.vin));
+      onImport(buffered, vinCaptureState(selected.metadata)?.status === "skipped" ? {} : captureImportMeta(info, decoded, selected.vin));
       toast({ title: `Importováno ${buffered.length} fotek` });
       onOpenChange(false);
     } catch (e) {

@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { captureImportMeta, listingName } from "./captureMath";
+import { captureImportMeta, isVinShot, listingName } from "./captureMath";
 import type { VehicleInfo } from "./export";
 
 const BUCKET = "vehicles";
@@ -59,10 +59,11 @@ export async function publishCaptureListing(input: {
 
   try {
 
-  const explicitMain = input.photos.some((photo) => photo.isMain);
+  const gallery = input.photos.filter(photo => !isVinShot(photo.shotType));
+  const explicitMain = gallery.some((photo) => photo.isMain);
   let order = 0;
   let mainUrl = "";
-  for (const photo of input.photos) {
+  for (const photo of gallery) {
     if (!photo.url) continue;
     const response = await fetch(photo.url);
     if (!response.ok) continue;

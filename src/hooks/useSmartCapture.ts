@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { galleryPhotos } from "@/lib/smartCapture/vinCapture";
 
 const BUCKET = "smart-capture";
 
@@ -82,12 +83,12 @@ export const useSessionPhotos = (sessionId: string | undefined) => {
     queryFn: async () => {
       if (!sessionId) return [];
       const { data, error } = await supabase
-        .from("smart_capture_photos" as never)
+        .from("smart_capture_photos")
         .select("*")
         .eq("session_id", sessionId)
         .order("shot_index", { ascending: true });
       if (error) throw error;
-      return data ?? [];
+      return galleryPhotos(data ?? []);
     },
     enabled: !!sessionId,
     refetchOnWindowFocus: true,

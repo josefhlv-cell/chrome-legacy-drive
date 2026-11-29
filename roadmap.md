@@ -13,6 +13,8 @@
 - [ ] Verify authenticated upload/reload/toggle/delete and public-only selection; run tests and inspect build result.
 
 # Smart Capture
+- [x] Make shot 20 optional and add a separate, skippable final VIN capture with durable local recovery, excluded from galleries and ZIP.
+- [x] Prefill new vehicles from the latest session only when its final VIN step succeeded; 89 regression tests and four authenticated mobile/PC cycles passed (success, skip/blank form, decode failure/reload, save failure/reload without repeated OCR). Test sessions/files removed, no paid AI call or deploy; real OCR accuracy and physical iPhone remain unverified.
 - [x] Normalize waiting/restored uploads to at most 3200 px on the long side without upscaling, repair known legacy rotation, persist retry-safe results; 59 capture tests and authenticated real upload/readback passed (both copies 3200×2400, PC gallery loaded). Temporary test data removed, no AI call; physical iPhone/Safari remains unverified. Frontend requires publication/reload on the phone.
 - [x] Connect GPT Image 2.5 Sunburst through Lovable with authenticated primary-only processing, preserved originals and paid-call replay protection.
 - [x] Verify real authenticated AI output, queue retry protection, regression tests and current build; 51 tests passed, actual image edit succeeded in 31.862s for 0.106672 credits, mobile upload/reload verified. New function deployed; frontend not published.

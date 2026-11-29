@@ -6,7 +6,7 @@ export type ShotType =
   | "sedacky-zezadu" | "prava-stredni-sedacka" | "prava-predni-sedacka"
   | "dvd" | "pristrojovka-zprostred" | "leva-stredni-sedacka"
   | "zprostred-predek-ridic" | "dvere-ridic" | "km"
-  | "stredovy-panel" | "vrch-stropnice" | "detail-klima" | "vin-za-oknem"
+  | "stredovy-panel" | "vrch-stropnice" | "detail-klima" | "volitelna" | "vin-za-oknem"
   // legacy/fallback typy zachované pro starší data
   | "predni-pravy-roh" | "pravy-bok" | "pravy-zadni-roh" | "zadni-cast"
   | "levy-zadni-roh" | "levy-bok" | "levy-predni-roh" | "predni-cast"
@@ -41,8 +41,13 @@ export const SHOT_SEQUENCE: ShotStep[] = [
   { type: "stredovy-panel", label: "Středový panel", hint: "Středová konzole s ovládacími prvky.", category: "interior" },
   { type: "vrch-stropnice", label: "Vrch stropnice", hint: "Pohled nahoru — stropnice / panorama.", category: "interior" },
   { type: "detail-klima", label: "Detail klimatizace", hint: "Detail ovládání klimatizace.", category: "detail" },
-  { type: "vin-za-oknem", label: "VIN za oknem", hint: "Detailní záběr VIN štítku za čelním sklem, ostré písmo.", category: "vin" },
+  { type: "volitelna", label: "volitelná", hint: "Libovolný záběr podle vašeho výběru.", category: "detail" },
 ];
+
+export const FINAL_VIN_STEP: ShotStep = {
+  type: "vin-za-oknem", label: "Foto VIN",
+  hint: "VIN štítek za čelním sklem — všech 17 znaků ostře a bez odlesku.", category: "vin",
+};
 
 export const SHOT_LABEL_MAP: Record<ShotType, string> = SHOT_SEQUENCE.reduce((acc, s) => {
   acc[s.type] = s.label;
@@ -65,6 +70,7 @@ export const SHOT_LABEL_MAP: Record<ShotType, string> = SHOT_SEQUENCE.reduce((ac
   "treti-rada": "Třetí řada",
   "panorama-strop": "Panorama / strop",
   "vin-stitek": "VIN štítek",
+  "vin-za-oknem": "Foto VIN",
   "interier-jine": "Interiér",
   "exterier-jine": "Exteriér",
   "detail": "Detail",

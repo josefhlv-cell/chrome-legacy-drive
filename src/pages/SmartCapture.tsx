@@ -9,7 +9,7 @@ import {
   useCreateSession, useSession, useSessionPhotos, useSessions,
   useUpdateSession, useDeleteSessionPhoto, useSmartCaptureSettings,
 } from "@/hooks/useSmartCapture";
-import { SHOT_SEQUENCE, SHOT_LABEL_MAP, type ShotType } from "@/lib/smartCapture/types";
+import { FINAL_VIN_STEP, SHOT_SEQUENCE, SHOT_LABEL_MAP, type ShotType } from "@/lib/smartCapture/types";
 import { computeBlurScore, fileToBase64 } from "@/lib/smartCapture/imageProcessing";
 import { buildSessionZip, downloadBlob, type ExportPhoto, type VehicleInfo } from "@/lib/smartCapture/export";
 import { createVoiceController, parseDictation, voiceCommandLabel, type VoiceCommand } from "@/lib/smartCapture/voiceControl";
@@ -23,7 +23,9 @@ import { openCamera, findWidestRearCamera, resetCameraCache } from "@/lib/smartC
 import { finishCaptureSession } from "@/lib/smartCapture/finishSession";
 import { copyTextToClipboard } from "@/lib/smartCapture/clipboard";
 import { watchCameraReady } from "@/lib/smartCapture/captureControls";
-import { captureImportMeta, isVinShot, vinFromOcr } from "@/lib/smartCapture/captureMath";
+import { captureImportMeta } from "@/lib/smartCapture/captureMath";
+import { FINAL_VIN_INDEX, needsFinalVin, processFinalVin, vinCaptureState, type VinCaptureState, type VinResult } from "@/lib/smartCapture/vinCapture";
+import { loadLocalVin, saveLocalVin, clearLocalVin } from "@/lib/smartCapture/vinCaptureStore";
 import { captureFullStill } from "@/lib/smartCapture/stillCapture";
 import { currentPhysicalTurn, currentQuarterTurn, fitJpeg, turnForStill, watchDeviceTurn } from "@/lib/smartCapture/deviceTurn";
 import { publishCaptureListing } from "@/lib/smartCapture/listingTransfer";
@@ -95,6 +97,8 @@ export default function SmartCapture() {
   const progressWrites = useRef(0);
   const initializedSession = useRef<string>();
   const completionStep = useRef<number | null>(null);
+  const [finalVinState, setFinalVinState] = useState<VinCaptureState | null>(null);
+  const vinCheckpoint = useRef<VinResult>();
 
   const saveProgress = useCallback((next: CaptureProgress, sid = sessionId) => {
     if (!sid) return;
@@ -139,13 +143,15 @@ export default function SmartCapture() {
     try { checkpoint = localStorage.getItem(`capture-progress:${sessionId}`); } catch { /* Recover from durable photo records below. */ }
     if (checkpoint) { try { next = readProgress(JSON.parse(checkpoint)); saveProgress(next); } catch { /* invalid checkpoint */ } }
     progressRef.current = next; setProgress(next);
-    setCurrentStepIdx(Math.min(19, next.next_step));
+    setFinalVinState(vinCaptureState(session.metadata));
+    vinCheckpoint.current = undefined;
+    setCurrentStepIdx(Math.min(FINAL_VIN_INDEX, next.next_step));
     setPhase("review");
     void restoreQueue(sessionId).then(stored => {
       const latest = stored?.filter(p => p.progress).sort((a, b) => b.shotIndex - a.shotIndex)[0]?.progress;
       // Photo and its progress are one atomic record if the page died before saveProgress.
       if (latest && latest.next_step > progressRef.current.next_step) {
-        saveProgress(latest); setCurrentStepIdx(Math.min(19, latest.next_step));
+        saveProgress(latest); setCurrentStepIdx(Math.min(FINAL_VIN_INDEX, latest.next_step));
       }
     }).catch(() => toast({ title: "Místní frontu se nepodařilo obnovit", variant: "destructive" }));
   }, [sessionId, session, saveProgress, toast]);
@@ -361,6 +367,7 @@ export default function SmartCapture() {
         initializedSession.current = created.id;
         setSessionId(created.id); setSearchParams({ session: created.id });
         progressRef.current = { skipped_steps: [], next_step: 0 }; setProgress(progressRef.current);
+        setFinalVinState(null); vinCheckpoint.current = undefined; setVinNote(null);
         setCurrentStepIdx(0); void refetchSessions();
       }
       const camera = await cameraPromise;
@@ -401,7 +408,8 @@ export default function SmartCapture() {
 
 
 
-  const currentStep = SHOT_SEQUENCE[currentStepIdx];
+  const isFinalVin = currentStepIdx === FINAL_VIN_INDEX;
+  const currentStep = isFinalVin ? FINAL_VIN_STEP : SHOT_SEQUENCE[currentStepIdx];
   const totalSteps = SHOT_SEQUENCE.length;
 
   const aiEnabled = useMemo(() => {
@@ -413,9 +421,6 @@ export default function SmartCapture() {
   const autoProcess = !safeMode && (!settings || (settings as { auto_image_processing?: string }).auto_image_processing !== "off");
   const horizonMode = ((settings as { horizon_auto_level?: string } | undefined)?.horizon_auto_level) ?? "on";
   const horizonBake = !safeMode && horizonEnabledSetting && horizonMode === "on";
-  const vinToolsOn = !settings
-    || (settings as { vin_scan_enabled?: string }).vin_scan_enabled !== "off"
-    || (settings as { vin_ocr?: string }).vin_ocr !== "off";
 
   useEffect(() => { horizonAngleRef.current = horizonAngle; }, [horizonAngle]);
 
@@ -474,71 +479,65 @@ export default function SmartCapture() {
     if (completionStep.current !== null) {
       completionStep.current = null; setShotIntent(null); stopCamera(); setPhase("review");
     } else if (stepIdx < totalSteps - 1) setCurrentStepIdx(stepIdx + 1);
+    else if (!finalVinState) { setCurrentStepIdx(FINAL_VIN_INDEX); setVinNote(null); }
     else { stopCamera(); setPhase("review"); }
   };
 
-  const rememberVin = (sid: string, vin: string, decoded: Record<string, unknown>, nextInfo: VehicleInfo) => {
-    setVehicleInfo(nextInfo);
-    setVinNote(vin);
-    metadataChain.current = metadataChain.current.catch(() => undefined).then(async () => {
+  const persistFinalVin = async (sid: string, result?: VinResult) => {
+    const state: VinCaptureState = { status: result ? "read" : "skipped", completed_at: new Date().toISOString() };
+    const filled = result ? captureImportMeta({}, result.decoded, result.vin) : {};
+    const nextInfo: VehicleInfo = result ? {
+      ...vehicleInfo, vin: result.vin,
+      brand: filled.brand || vehicleInfo.brand, model: filled.model || vehicleInfo.model,
+      year: filled.year || vehicleInfo.year, fuel: filled.fuel || vehicleInfo.fuel,
+      transmission: filled.transmission || vehicleInfo.transmission, power: filled.power || vehicleInfo.power,
+    } : { ...vehicleInfo, vin: "" };
+    const write = metadataChain.current.catch(() => undefined).then(async () => {
       const { data, error } = await supabase.from("smart_capture_sessions").select("metadata").eq("id", sid).single();
       if (error) throw error;
       const metadata = data.metadata && typeof data.metadata === "object" && !Array.isArray(data.metadata) ? data.metadata : {};
-      const result = await supabase.from("smart_capture_sessions").update({
-        vin,
-        decoded_data: JSON.parse(JSON.stringify(decoded)),
-        metadata: { ...metadata, vehicle_info: { ...nextInfo } },
-      }).eq("id", sid);
-      if (result.error) throw result.error;
-    }).catch(() => {
-      toast({ title: "VIN je přečtené, ale nepodařilo se ho uložit", description: "Doplňte ho v údajích vozu.", variant: "destructive" });
+      await updateSession.mutateAsync({ id: sid, updates: {
+        vin: result?.vin ?? "", decoded_data: result?.decoded ?? {},
+        metadata: { ...metadata, vin_capture: state, vehicle_info: nextInfo },
+      } });
     });
+    metadataChain.current = write;
+    await write;
+    setVehicleInfo(nextInfo); setFinalVinState(state); setVinNote(result?.vin ?? null);
+    await clearLocalVin(sid).catch(() => undefined);
   };
 
-  const readVinFromPhoto = (blob: Blob, stepIdx: number, sid: string) => {
-    const shot = SHOT_SEQUENCE[stepIdx];
-    if (!shot || !isVinShot(shot.type) || !vinToolsOn) return;
-    const autofill = !settings || (settings as { vin_autofill?: string }).vin_autofill !== "off";
+  const acceptFinalVin = async (blob: Blob, sid: string) => {
+    // This photograph is local-only; never enqueue or upload it to gallery storage.
+    await saveLocalVin({ sessionId: sid, blob, result: vinCheckpoint.current });
     setVinNote("Čtu VIN…");
-    void (async () => {
-      try {
-        const imageBase64 = await fileToBase64(blob);
-        const ocr = await supabase.functions.invoke("smart-capture-vin-ocr", { body: { imageBase64 } });
-        if (ocr.error) throw ocr.error;
-        const vin = vinFromOcr(ocr.data as { vin?: string; confidence?: number });
-        if (!vin) {
-          setVinNote(null);
-          toast({ title: "VIN se nepodařilo přečíst", description: "Doplňte ho ručně v údajích vozu." });
-          return;
-        }
-        let decoded: Record<string, unknown> = {};
-        if (autofill) {
-          const dec = await supabase.functions.invoke("vin-decode", { body: { vin } });
-          if (!dec.error) decoded = (dec.data?.decoded ?? {}) as Record<string, unknown>;
-        }
-        const filled = captureImportMeta({ ...vehicleInfo, vin }, decoded, vin);
-        rememberVin(sid, vin, decoded, {
-          ...vehicleInfo,
-          vin,
-          brand: vehicleInfo.brand || filled.brand || "",
-          model: vehicleInfo.model || filled.model || "",
-          year: vehicleInfo.year || (filled.year ? String(filled.year) : ""),
-          fuel: vehicleInfo.fuel || filled.fuel || "",
-          transmission: vehicleInfo.transmission || filled.transmission || "",
-          power: vehicleInfo.power || filled.power || "",
-        });
-        toast({ title: "VIN přečteno", description: [vin, filled.brand, filled.model].filter(Boolean).join(" · ") });
-      } catch (error) {
-        setVinNote(null);
-        toast({ title: "Čtení VIN selhalo", description: error instanceof Error ? error.message : "Zkuste záběr VIN znovu.", variant: "destructive" });
-      }
-    })();
+    const result = await processFinalVin(blob, {
+      read: async photo => {
+        const imageBase64 = await fileToBase64(photo);
+        const response = await supabase.functions.invoke("smart-capture-vin-ocr", { body: { imageBase64 } });
+        if (response.error || response.data?.error) throw response.error ?? new Error(response.data.error);
+        return response.data;
+      },
+      decode: async vin => {
+        const response = await supabase.functions.invoke("vin-decode", { body: { vin } });
+        if (response.error || response.data?.error) throw response.error ?? new Error(response.data.error);
+        return response.data?.decoded ?? {};
+      },
+      checkpoint: async result => {
+        await saveLocalVin({ sessionId: sid, blob, result });
+        vinCheckpoint.current = result;
+      },
+    }, vinCheckpoint.current);
+    await persistFinalVin(sid, result);
+    stopCamera(); setPhase("review");
+    toast({ title: "VIN a údaje vozu uloženy", description: result.vin });
   };
 
   const acceptPhoto = async (blob: Blob, stepIdx: number) => {
     if (!sessionId || acceptingRef.current) return false;
     acceptingRef.current = true; setAccepting(true);
     try {
+    if (stepIdx === FINAL_VIN_INDEX) { await acceptFinalVin(blob, sessionId); return true; }
     const shotType = SHOT_SEQUENCE[stepIdx].type;
     const replacing = completionStep.current === stepIdx;
     if (replacing) {
@@ -552,11 +551,10 @@ export default function SmartCapture() {
       progress: advanceProgress(progressRef.current, stepIdx, false),
       shotIndex: shotIndexRef.current++, autoProcess, aiEnabled,
       showroomEnabled: showBackground && !safeMode });
-    readVinFromPhoto(blob, stepIdx, sessionId);
     advance(stepIdx, false);
     return true;
     } catch (e) {
-      toast({ title: "Fotografii se nepodařilo uložit v telefonu", description: "Snímek zůstává v náhledu. Uvolněte místo a zkuste Použít fotografii znovu.", variant: "destructive" });
+      toast({ title: stepIdx === FINAL_VIN_INDEX ? "VIN zatím není dokončené" : "Fotografii se nepodařilo uložit v telefonu", description: stepIdx === FINAL_VIN_INDEX && e instanceof Error ? e.message : "Snímek zůstává v náhledu. Uvolněte místo a zkuste Použít fotografii znovu.", variant: "destructive" });
       return false;
     } finally { acceptingRef.current = false; setAccepting(false); }
   };
@@ -574,13 +572,25 @@ export default function SmartCapture() {
 
   const retakePending = () => {
     if (acceptingRef.current) return;
+    if (currentStepIdx === FINAL_VIN_INDEX) vinCheckpoint.current = undefined;
     pendingToken.current++; pendingRef.current = null; setPendingTip(undefined);
     setPending(p => { if (p) URL.revokeObjectURL(p.url); return null; });
   };
 
-  const skipStep = () => {
+  const skipStep = async () => {
     if (!sessionId || acceptingRef.current || shootingRef.current) return;
     retakePending();
+    if (currentStepIdx === FINAL_VIN_INDEX) {
+      acceptingRef.current = true; setAccepting(true);
+      try {
+        await saveLocalVin({ sessionId, skipped: true });
+        await persistFinalVin(sessionId);
+        vinCheckpoint.current = undefined; stopCamera(); setPhase("review");
+      } catch (error) {
+        toast({ title: "Přeskočení VIN se zatím neuložilo", description: error instanceof Error ? error.message : "Zkuste to znovu.", variant: "destructive" });
+      } finally { acceptingRef.current = false; setAccepting(false); }
+      return;
+    }
     if (completionStep.current !== null) {
       const fixing = completionStep.current;
       completionStep.current = null;
@@ -622,6 +632,7 @@ export default function SmartCapture() {
     initializedSession.current = undefined;
     completionStep.current = null;
     progressRef.current = { skipped_steps: [], next_step: 0 };
+    setFinalVinState(null); vinCheckpoint.current = undefined; setVinNote(null);
     setProgress(progressRef.current); setCurrentStepIdx(0);
     setSessionId(undefined); setSearchParams({}, { replace: true }); setPhase("intro");
     setConfirmDiscard(false); setShotIntent(null);
@@ -636,6 +647,19 @@ export default function SmartCapture() {
     void handleStart();
   };
 
+  const openFinalVin = async () => {
+    if (!sessionId || starting || finishing || discarding || acceptingRef.current) return;
+    const local = await loadLocalVin(sessionId).catch(() => undefined);
+    if (local?.skipped) {
+      try { await persistFinalVin(sessionId); } catch { toast({ title: "Přeskočení VIN se neuložilo", variant: "destructive" }); }
+      return;
+    }
+    completionStep.current = null; setShotIntent(null); setCurrentStepIdx(FINAL_VIN_INDEX);
+    vinCheckpoint.current = local?.result;
+    if (local?.blob) stageForReview(local.blob, FINAL_VIN_INDEX);
+    await handleStart();
+  };
+
   const discardCurrentWork = async () => {
     if (!sessionId || discarding || finishingRef.current) return;
     const sid = sessionId;
@@ -643,6 +667,7 @@ export default function SmartCapture() {
     try {
       stopCamera();
       await discardQueuedPhotos(sid);
+      await clearLocalVin(sid);
       const photosRemoved = await supabase.from("smart_capture_photos").delete().eq("session_id", sid);
       if (photosRemoved.error) throw photosRemoved.error;
       const removed = await supabase.from("smart_capture_sessions").delete().eq("id", sid);
@@ -672,6 +697,11 @@ export default function SmartCapture() {
 
   const handleSaveAndFinish = async () => {
     if (!sessionId || finishingRef.current) return;
+    if (progressRef.current.next_step < totalSteps) {
+      completionStep.current = null; setShotIntent(null); setCurrentStepIdx(progressRef.current.next_step);
+      await handleStart(); return;
+    }
+    if (!finalVinState) { await openFinalVin(); return; }
     finishingRef.current = true; setFinishing(true);
     const sid = sessionId;
     try {
@@ -727,8 +757,7 @@ export default function SmartCapture() {
       }
       case "vin": {
         if (pending) break;
-        const vinStep = SHOT_SEQUENCE.findIndex((step) => isVinShot(step.type));
-        if (vinStep >= 0) setCurrentStepIdx(vinStep);
+        if (progressRef.current.next_step >= totalSteps) setCurrentStepIdx(FINAL_VIN_INDEX);
         break;
       }
       case "done": finishToReview(); break;
@@ -801,6 +830,7 @@ export default function SmartCapture() {
     const next = readProgress(session.metadata);
     if (next.next_step < progressRef.current.next_step) return;
     progressRef.current = next; setProgress(next);
+    setFinalVinState(vinCaptureState(session.metadata));
   }, [session, mobile, phase, progressError, progressSaving]);
 
   const infoSessionRef = useRef<string>();
@@ -808,7 +838,8 @@ export default function SmartCapture() {
   useEffect(() => {
     if (!session || infoSessionRef.current === session.id) return;
     infoSessionRef.current = session.id;
-    const decoded = ((session as { decoded_data?: Record<string, unknown> }).decoded_data ?? {}) as Record<string, unknown>;
+    const skippedVin = vinCaptureState(session.metadata)?.status === "skipped";
+    const decoded = skippedVin ? {} : ((session as { decoded_data?: Record<string, unknown> }).decoded_data ?? {}) as Record<string, unknown>;
     const meta = ((session as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>;
     const savedInfo = (meta.vehicle_info ?? {}) as Partial<VehicleInfo>;
     if (typeof meta.thumbnail_url === "string") setThumbnailUrl(meta.thumbnail_url);
@@ -818,7 +849,7 @@ export default function SmartCapture() {
       if (!next.brand && decoded.make) next.brand = String(decoded.make);
       if (!next.model && decoded.model) next.model = String(decoded.model);
       if (!next.year && decoded.year) next.year = String(decoded.year);
-      if (!next.vin && (session as { vin?: string }).vin) next.vin = (session as { vin?: string }).vin ?? "";
+      if (!skippedVin && !next.vin && (session as { vin?: string }).vin) next.vin = (session as { vin?: string }).vin ?? "";
       if (!next.fuel && decoded.fuel) next.fuel = String(decoded.fuel);
       if (!next.transmission && decoded.transmission) next.transmission = String(decoded.transmission);
       if (!next.color && decoded.color) next.color = String(decoded.color);
@@ -847,6 +878,7 @@ export default function SmartCapture() {
 
   const handlePublishListing = async () => {
     if (!sessionId || publishing) return;
+    if (needsFinalVin(progressRef.current.next_step, { vin_capture: finalVinState })) { await openFinalVin(); return; }
     if (queued.some((photo) => photo.status !== "done")) {
       toast({ title: "Počkejte na nahrání fotek", description: "Inzerát se zakládá až z kompletní sady.", variant: "destructive" });
       return;
@@ -880,6 +912,7 @@ export default function SmartCapture() {
 
   const handleExportZip = async (opts?: { skipInfo?: boolean }) => {
     if (!sessionId || queued.some(p => p.status !== "done")) return;
+    if (needsFinalVin(progressRef.current.next_step, { vin_capture: finalVinState })) { await openFinalVin(); return; }
     await metadataChain.current;
     const skipInfo = !!opts?.skipInfo;
     if (!skipInfo && !requiredInfoFilled) {
@@ -1081,7 +1114,7 @@ export default function SmartCapture() {
             style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
             <Button size="icon" variant="secondary" onClick={leaveCamera} disabled={accepting || shooting} aria-label="Ukončit focení"><X /></Button>
             <div className="bg-background/85 rounded-md px-3 py-2 text-center min-w-0">
-              <div className="text-sm font-semibold">{shotIntent === "fix" ? "Oprava · " : shotIntent === "fill" ? "Nový záběr · " : ""}{currentStepIdx + 1} / {totalSteps} · {currentStep?.label}</div>
+              <div className="text-sm font-semibold">{isFinalVin ? "Foto VIN" : <>{shotIntent === "fix" ? "Oprava · " : shotIntent === "fill" ? "Nový záběr · " : ""}{currentStepIdx + 1} / {totalSteps} · {currentStep?.label}</>}</div>
               <div className="text-xs text-muted-foreground mt-1 max-w-sm">{currentStep?.hint}</div>
               {safeMode && <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">Safe mode — fotka se neupravuje</div>}
               {vinNote && <div className="text-[11px] mt-1">{vinNote}</div>}
@@ -1144,12 +1177,13 @@ export default function SmartCapture() {
           {pending && <div className="absolute inset-0 z-30 bg-background flex flex-col">
             <img src={pending.url} alt="Náhled pořízené fotografie" className="w-full flex-1 min-h-0 object-contain" />
             {pendingTip && <p className="text-sm text-center px-4 py-2 text-muted-foreground">{pendingTip}</p>}
-            {isVinShot(SHOT_SEQUENCE[pending.stepIdx]?.type ?? "") && (
-              <p className="text-sm text-center px-4 pb-1 text-muted-foreground">Po potvrzení se z fotky přečte VIN a doplní se údaje inzerátu.</p>
+            {pending.stepIdx === FINAL_VIN_INDEX && (
+              <p className="text-sm text-center px-4 pb-1 text-muted-foreground">Foto VIN · pouze pro údaje vozu, bez galerie a ZIP.</p>
             )}
             <div className="flex flex-wrap justify-center gap-3 p-4 shrink-0" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
               <Button variant="secondary" onClick={retakePending} disabled={accepting}><RotateCcw size={17} /> Vyfotit znovu</Button>
               <Button onClick={acceptPending} disabled={accepting} className="touch-manipulation">{accepting ? <Loader2 className="animate-spin" size={17} /> : <Check size={17} />} {accepting ? "Ukládám do telefonu…" : "Použít fotografii"}</Button>
+              {pending.stepIdx === FINAL_VIN_INDEX && <Button variant="outline" onClick={() => void skipStep()} disabled={accepting}><SkipForward size={17} /> Přeskočit VIN</Button>}
             </div>
           </div>}
           {shutterFlash && <div className="absolute inset-0 bg-foreground/30 pointer-events-none" />}
@@ -1181,6 +1215,10 @@ export default function SmartCapture() {
           {queued.some(p => p.status === "error") && <p className="text-sm my-3 text-destructive">Některé fotografie se nenahrály. Zkuste je znovu.</p>}
           {progressError && <Button variant="outline" onClick={() => saveProgress(progressRef.current)}>Znovu uložit průběh</Button>}
           {shotEditor}
+          {progress.next_step >= totalSteps && <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="text-sm">{finalVinState?.status === "read" ? `VIN: ${session.vin}` : finalVinState?.status === "skipped" ? "Foto VIN přeskočeno" : "Foto VIN čeká na dokončení"}</span>
+            {!finalVinState && <Button variant="outline" onClick={() => void openFinalVin()} disabled={starting || accepting}><ScanLine /> Foto VIN</Button>}
+          </div>}
           <div className="flex flex-col gap-3 mt-6">
             <Button onClick={handleSaveAndFinish} disabled={finishing || discarding}>
               {finishing ? <Loader2 className="animate-spin" /> : <Check />} {finishing ? "Ukládám a dokončuji…" : "Uložit a dokončit"}
@@ -1189,7 +1227,7 @@ export default function SmartCapture() {
               {publishing ? <Loader2 className="animate-spin" /> : <Sparkles />} {publishing ? "Zakládám inzerát…" : "Převést do inzerátu"}
             </Button>
             <Button onClick={copyLink}><Copy /> Zkopírovat odkaz</Button>
-            <Button variant="outline" onClick={() => { completionStep.current = null; setShotIntent(null); setCurrentStepIdx(Math.min(19, progress.next_step)); void handleStart(); }} disabled={starting || finishing || discarding}><Camera /> Pokračovat ve focení</Button>
+            <Button variant="outline" onClick={() => { if (needsFinalVin(progress.next_step, { vin_capture: finalVinState })) { void openFinalVin(); return; } completionStep.current = null; setShotIntent(null); setCurrentStepIdx(Math.min(19, progress.next_step)); void handleStart(); }} disabled={starting || finishing || discarding}><Camera /> Pokračovat ve focení</Button>
             {discardControl}
           </div>
         </div>
@@ -1213,6 +1251,10 @@ export default function SmartCapture() {
           <CaptureFilmstrip queue={queued} photos={photos} />
           {progressError && <Button variant="outline" onClick={() => saveProgress(progressRef.current)}>Znovu uložit průběh</Button>}
           {shotEditor}
+          {progress.next_step >= totalSteps && <div className="mb-4 flex items-center gap-3">
+            <span className="text-sm">{finalVinState?.status === "read" ? `VIN: ${session.vin}` : finalVinState?.status === "skipped" ? "Foto VIN přeskočeno" : "Foto VIN čeká na dokončení"}</span>
+            {!finalVinState && <Button variant="outline" onClick={() => void openFinalVin()} disabled={starting || accepting}><ScanLine /> Foto VIN</Button>}
+          </div>}
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => {
             const file = e.target.files?.[0];
             const step = Number(e.currentTarget.dataset.step);
@@ -1365,6 +1407,7 @@ export default function SmartCapture() {
             )}
 
             <Button variant="outline" onClick={async () => {
+              if (needsFinalVin(progress.next_step, { vin_capture: finalVinState })) { await openFinalVin(); return; }
               completionStep.current = null; setShotIntent(null);
               setCurrentStepIdx(Math.min(19, progress.next_step)); await handleStart();
             }} className="w-full border-white/20 bg-transparent" disabled={starting || finishing || discarding}>

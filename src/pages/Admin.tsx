@@ -48,6 +48,7 @@ import RevertButton from "@/components/admin/RevertButton";
 import SmartCaptureSettingsTab from "@/components/admin/SmartCaptureSettingsTab";
 import NewVehiclePhotoUploader, { type BufferedPhoto } from "@/components/admin/NewVehiclePhotoUploader";
 import SmartDashboardDialog from "@/components/admin/SmartDashboardDialog";
+import { latestSessionVinPrefill } from "@/lib/smartCapture/vinCapture";
 import ShowroomTab from "@/components/admin/ShowroomTab";
 import ShowRoomGallery from "@/components/admin/ShowRoomGallery";
 import HitSongsTab from "@/components/admin/HitSongsTab";
@@ -396,6 +397,8 @@ const VehiclesTab = () => {
   const [editShowroomPreview, setEditShowroomPreview] = useState<string | null>(null);
   const [editShowroomBusy, setEditShowroomBusy] = useState(false);
   const [showSmartDashboard, setShowSmartDashboard] = useState(false);
+  const autoCaptureFields = useRef<Partial<TablesInsert<"vehicles">>>({});
+  const selectedCaptureImported = useRef(false);
   const [qrVehicleId, setQrVehicleId] = useState<string | null>(null);
   const [printVehicleId, setPrintVehicleId] = useState<string | null>(null);
   const [uploadingFor, setUploadingFor] = useState<string | null>(null);
@@ -448,6 +451,34 @@ const VehiclesTab = () => {
   const [typicalEquipment, setTypicalEquipment] = useState<Record<string, string>>({});
   const [aiChatTarget, setAiChatTarget] = useState<"new" | string | null>(null);
   const [vinPreview, setVinPreview] = useState<{ target: "new" | string; decoded: any } | null>(null);
+
+  useEffectAdmin(() => {
+    if (!showNew) { autoCaptureFields.current = {}; selectedCaptureImported.current = false; return; }
+    if (selectedCaptureImported.current) return;
+    let cancelled = false;
+    // Read exactly the latest session; a skipped or unread VIN must not fall back to another car.
+    void (async () => {
+      const { data, error } = await supabase.from("smart_capture_sessions")
+        .select("vin, decoded_data, metadata").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (cancelled || selectedCaptureImported.current) return;
+      if (error) { toast({ title: "Údaje posledního focení se nepodařilo načíst", variant: "destructive" }); return; }
+      const meta = latestSessionVinPrefill(data);
+      if (!meta.vin) return;
+      setNewData(prev => {
+        // A manually identified/imported vehicle must never receive another vehicle's data.
+        if (prev.vin || prev.name) return prev;
+        const next = { ...prev, vin: meta.vin ?? "", name: meta.name || [meta.brand, meta.model].filter(Boolean).join(" "),
+          year: prev.year === emptyVehicle.year ? meta.year ?? prev.year : prev.year,
+          fuel: prev.fuel === emptyVehicle.fuel ? meta.fuel ?? prev.fuel : prev.fuel,
+          engine: prev.engine || meta.engine || "", transmission: prev.transmission || meta.transmission || "",
+          power: prev.power || meta.power || "", color: prev.color || meta.color || "" };
+        autoCaptureFields.current = Object.fromEntries(Object.entries(next).filter(([key, value]) => value !== prev[key as keyof typeof prev]));
+        return next;
+      });
+      if (meta.typicalEquipment) setTypicalEquipment(prev => ({ ...prev, new: meta.typicalEquipment ?? "" }));
+    })();
+    return () => { cancelled = true; };
+  }, [showNew, toast]);
 
   const decodeVin = async (vin: string, target: "new" | string) => {
     if (!vin || vin.trim().length < 11) {
@@ -1008,9 +1039,18 @@ const VehiclesTab = () => {
           if (v && !showNew) setShowNew(true);
         }}
         onImport={(buffered, meta) => {
+          selectedCaptureImported.current = true;
           if (!showNew) setShowNew(true);
           setNewPhotos((prev) => [...prev, ...buffered]);
-          setNewData((prev) => ({
+          setNewData((current) => {
+            // Selecting another capture replaces only untouched automatically filled fields.
+            const clean: Record<string, unknown> = { ...current };
+            for (const [key, value] of Object.entries(autoCaptureFields.current)) {
+              if (clean[key] === value) clean[key] = emptyVehicle[key as keyof typeof emptyVehicle];
+            }
+            autoCaptureFields.current = {};
+            const prev = clean as TablesInsert<"vehicles">;
+            return {
             ...prev,
             vin: prev.vin || meta.vin || "",
             name: prev.name || [meta.brand, meta.model].filter(Boolean).join(" ") || prev.name,
@@ -1022,7 +1062,8 @@ const VehiclesTab = () => {
             power: prev.power || meta.power || "",
             color: prev.color || meta.color || "",
             description: prev.description || meta.description || "",
-          }));
+          };
+          });
         }}
       />
 

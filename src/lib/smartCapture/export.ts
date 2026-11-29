@@ -1,5 +1,6 @@
 // ⚡ JSZip se načítá až při exportu (lazy) — nezdržuje start Smart Capture.
 import { type ShotType } from "./types";
+import { isVinShot } from "./captureMath";
 
 export interface ExportPhoto {
   shotType: ShotType;
@@ -211,6 +212,7 @@ export async function buildSessionZip(
   photos: ExportPhoto[],
   info: VehicleInfo,
 ): Promise<Blob> {
+  photos = photos.filter(photo => !isVinShot(photo.shotType));
   const { default: JSZip } = await import("jszip");
 
   const zip = new JSZip();

@@ -17,3 +17,4 @@
 - Capture completion waits for durable remote photos and progress, marks metadata as finished, then clears the active-session pointer without deleting the saved review session; this prevents mobile auto-resume while retaining desktop export.
 - Showroom composites are generated only for a vehicle's primary photo (is_main → lowest sort_order → id), enforced in both UI and runShowroom; bulk showroom-batch is disabled to keep costs and catalog consistency under control. The fixed background comes from the shared asset pointer and must not be regenerated or cropped.
 - Smart Capture background queue image work pauses while shooting, reviewing or accepting a photo, so heavy canvas work cannot freeze capture buttons on phones.
+- Toast viewport is pointer-events-none (toasts themselves auto); on landscape phones its empty full-width strip otherwise blocks bottom buttons like Smart Capture's accept.

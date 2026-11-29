@@ -16,7 +16,7 @@ import { createVoiceController, parseDictation, voiceCommandLabel, type VoiceCom
 import { createHorizonController } from "@/lib/smartCapture/horizonLevel";
 import { guideForShot } from "@/lib/smartCapture/dealerGuide";
 import { CaptureFilmstrip } from "@/components/admin/CaptureFilmstrip";
-import { enqueuePhoto, photoQueue, restoreQueue, retrySessionPhotos, discardQueuedPhotos } from "@/lib/smartCapture/photoQueue";
+import { enqueuePhoto, photoQueue, restoreQueue, retrySessionPhotos, discardQueuedPhotos, setQueuePaused } from "@/lib/smartCapture/photoQueue";
 import { advanceProgress, readProgress, type CaptureProgress } from "@/lib/smartCapture/workflow";
 import { Copy, List } from "lucide-react";
 import { openCamera, findWidestRearCamera, resetCameraCache } from "@/lib/smartCapture/camera";
@@ -569,6 +569,9 @@ export default function SmartCapture() {
   };
 
   useEffect(() => () => { if (pendingRef.current) URL.revokeObjectURL(pendingRef.current.url); }, []);
+  // Keep the shutter and review buttons responsive: background image work waits meanwhile.
+  useEffect(() => { setQueuePaused(shooting || !!pending || accepting); }, [shooting, pending, accepting]);
+  useEffect(() => () => setQueuePaused(false), []);
 
   const retakePending = () => {
     if (acceptingRef.current) return;

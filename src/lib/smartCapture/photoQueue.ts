@@ -25,6 +25,16 @@ const persisting = new Set<string>();
 const dropped = new Set<string>();
 let dbPromise: Promise<IDBDatabase> | undefined;
 const emit = () => listeners.forEach(fn => fn());
+// Heavy image work blocks the phone's main thread; hold it while the user shoots or reviews.
+let paused = false;
+let resumeWaiters: Array<() => void> = [];
+export function setQueuePaused(value: boolean) {
+  if (paused === value) return;
+  paused = value;
+  if (!paused) { const waiters = resumeWaiters; resumeWaiters = []; waiters.forEach(fn => fn()); pump(); }
+}
+export const isQueuePaused = () => paused;
+const whenResumed = () => paused ? new Promise<void>(resolve => resumeWaiters.push(resolve)) : Promise.resolve();
 
 function database() {
   dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
@@ -67,6 +77,7 @@ function change(id: string, patch: Partial<QueuedPhoto>) {
 
 export async function uploadCapturePhoto(photo: QueuedPhoto) {
   if (dropped.has(photo.id)) return;
+  await whenResumed();
   const normalized = await normalizeUploadImage(photo.blob, {
     legacy: photo.normalizationVersion === undefined, pendingTurn: photo.pendingTurn,
   });
@@ -99,7 +110,9 @@ export async function uploadCapturePhoto(photo: QueuedPhoto) {
     }
   }
   // Also bound saved processed/showroom copies from an older queue, even in safe mode.
+  await whenResumed();
   const webImage = webSource === photo.blob ? normalized : await normalizeUploadImage(webSource, { legacy: false });
+  await whenResumed();
   const processed = photo.autoProcess ? await processImage(webImage.blob) : webImage;
   const base = `${photo.sessionId}/${photo.id}_${photo.shotIndex}_${photo.shotType}`;
   const originalPath = `${base}_orig.jpg`, processedPath = `${base}_web.jpg`;
@@ -124,6 +137,7 @@ export async function uploadCapturePhoto(photo: QueuedPhoto) {
   // Advisory enrichment must never hold up upload or turn a saved photo into an error.
   if (photo.aiEnabled) void (async () => {
     try {
+      await whenResumed();
       const bitmap = await createImageBitmap(photo.blob);
       const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement("canvas");
@@ -175,7 +189,7 @@ async function run(photo: QueuedPhoto) {
 }
 function pump() {
   // One full-resolution job at a time bounds memory on phones.
-  if (running.size) return;
+  if (running.size || paused) return;
   const photo = items.find(p => p.status === "uploading" && !running.has(p.id) && !persisting.has(p.id));
   if (photo) void run(photo);
 }

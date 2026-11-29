@@ -18,3 +18,4 @@
 - Showroom composites are generated only for a vehicle's primary photo (is_main → lowest sort_order → id), enforced in both UI and runShowroom; bulk showroom-batch is disabled to keep costs and catalog consistency under control. The fixed background comes from the shared asset pointer and must not be regenerated or cropped.
 - Smart Capture background queue image work pauses while shooting, reviewing or accepting a photo, so heavy canvas work cannot freeze capture buttons on phones.
 - Toast viewport is pointer-events-none (toasts themselves auto); on landscape phones its empty full-width strip otherwise blocks bottom buttons like Smart Capture's accept.
+- Smart Capture IndexedDB stores photo bytes as ArrayBuffer (idbBytes.ts), never Blob values, because Safari/WebKit rejects Blob puts and acceptance then fails; reads accept both. Toast viewport sits above the capture overlay (z-200) so errors are visible.

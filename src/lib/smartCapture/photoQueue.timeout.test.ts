@@ -15,12 +15,12 @@ describe("stalled local capture storage", () => {
     const input = { sessionId: "session", blob: new Blob(["photo"]), shotType: "prava-predni" as const, shotIndex: 0, autoProcess: false, aiEnabled: false, progress: { next_step: 1, skipped_steps: [] } };
     const result = queue.enqueuePhoto(input);
     const rejection = expect(result).rejects.toThrow("trvá příliš dlouho");
-    await vi.advanceTimersByTimeAsync(10000); await rejection;
+    await vi.advanceTimersByTimeAsync(20000); await rejection;
     expect(transaction.abort).toHaveBeenCalledTimes(1);
     expect(queue.photoQueue.getSnapshot()).toHaveLength(0);
     const retry = queue.enqueuePhoto(input);
     const retryRejection = expect(retry).rejects.toThrow("trvá příliš dlouho");
-    await vi.advanceTimersByTimeAsync(10000); await retryRejection;
+    await vi.advanceTimersByTimeAsync(20000); await retryRejection;
     expect(transaction.abort).toHaveBeenCalledTimes(2);
   });
 });

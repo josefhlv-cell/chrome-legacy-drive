@@ -5,6 +5,7 @@ import type { ShotType } from "./types";
 import { composeSmartCaptureShowroom } from "./showroomReplacement";
 import { normalizeUploadImage } from "./uploadImage";
 import type { QuarterTurn } from "./deviceTurn";
+import { fromStoredBytes, toStoredBytes } from "./idbBytes";
 
 export type QueuedPhoto = {
   id: string; sessionId: string; shotType: ShotType; shotIndex: number;
@@ -52,15 +53,20 @@ function database() {
   });
   return dbPromise;
 }
+// Safari (iOS/WebKit) can reject Blob values in IndexedDB; persist raw bytes instead.
 async function store(photo: QueuedPhoto, remove = false) {
+  const { preview: _preview, blob, showroomBlob, ...rest } = photo;
+  const stored = remove ? undefined : {
+    ...rest, blob: await toStoredBytes(blob),
+    ...(showroomBlob ? { showroomBlob: await toStoredBytes(showroomBlob) } : {}),
+  };
   const db = await database();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction("photos", "readwrite");
     // Abort before rejecting: never advance for a timed-out, uncommitted photograph.
     let timedOut = false;
     const timeout = setTimeout(() => { timedOut = true; try { tx.abort(); } catch { /* A completed transaction will settle through oncomplete. */ } }, 10000);
-    const { preview: _preview, ...stored } = photo;
-    if (remove) tx.objectStore("photos").delete(photo.id);
+    if (remove || !stored) tx.objectStore("photos").delete(photo.id);
     else tx.objectStore("photos").put(stored);
     tx.oncomplete = () => { clearTimeout(timeout); resolve(); };
     tx.onerror = () => { clearTimeout(timeout); reject(tx.error); };
@@ -226,9 +232,13 @@ export async function discardQueuedPhotos(sessionId: string, shotType?: ShotType
 }
 export async function restoreQueue(sessionId: string) {
   const db = await database();
-  const stored = await new Promise<StoredPhoto[]>((resolve, reject) => {
+  const raw = await new Promise<StoredPhoto[]>((resolve, reject) => {
     const req = db.transaction("photos").objectStore("photos").getAll();
     req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
+  });
+  const stored = raw.flatMap(p => {
+    const blob = fromStoredBytes(p.blob);
+    return blob ? [{ ...p, blob, showroomBlob: fromStoredBytes(p.showroomBlob) }] : [];
   });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;

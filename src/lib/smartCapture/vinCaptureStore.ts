@@ -1,4 +1,5 @@
 import type { VinResult } from "./vinCapture";
+import { fromStoredBytes, toStoredBytes } from "./idbBytes";
 
 export type LocalVinCapture = { sessionId: string; blob?: Blob; result?: VinResult; skipped?: boolean };
 
@@ -27,6 +28,13 @@ async function transaction<T>(mode: IDBTransactionMode, run: (store: IDBObjectSt
   } finally { db.close(); }
 }
 
-export const loadLocalVin = (sessionId: string) => transaction<LocalVinCapture | undefined>("readonly", store => store.get(sessionId));
-export const saveLocalVin = (record: LocalVinCapture) => transaction("readwrite", store => store.put(record));
+// Bytes, not Blob: Safari can reject Blob values in IndexedDB.
+export const loadLocalVin = async (sessionId: string) => {
+  const record = await transaction<LocalVinCapture | undefined>("readonly", store => store.get(sessionId));
+  return record ? { ...record, blob: fromStoredBytes(record.blob) } : undefined;
+};
+export const saveLocalVin = async (record: LocalVinCapture) => {
+  const stored = record.blob ? { ...record, blob: await toStoredBytes(record.blob) } : record;
+  return transaction("readwrite", store => store.put(stored));
+};
 export const clearLocalVin = (sessionId: string) => transaction("readwrite", store => store.delete(sessionId));

@@ -23,7 +23,7 @@ describe("durable acceptance boundary", () => {
       const read = db.transaction("photos").objectStore("photos").get(accepted.id);
       read.onsuccess = () => resolve(read.result);
     });
-    expect(stored.blob.bytes.byteLength).toBe(14);
+    expect((stored.blob as unknown as { bytes: ArrayBuffer }).bytes.byteLength).toBe(14);
     expect(stored.showroomEnabled).toBe(true);
     expect(stored.progress).toEqual({ skipped_steps: ["leva-predni"], next_step: 2 });
     db.close();

@@ -3,8 +3,11 @@ import { Scale, X } from "lucide-react";
 import { useCompare } from "@/contexts/CompareContext";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 
+export const shouldShowCompareBar = (enabled: boolean, count: number, pathname: string) =>
+  enabled && count >= 1 && pathname !== "/porovnani-vozidel";
+
 /**
- * Sticky bar shown from 2 selected vehicles upwards, on every public page.
+ * Bar shown from the first selected vehicle, on every public page.
  * Hidden entirely when the admin disables the compare feature.
  */
 const CompareBar = () => {
@@ -12,14 +15,14 @@ const CompareBar = () => {
   const { ids, clear } = useCompare();
   const { pathname } = useLocation();
 
-  if (!enabled || ids.length < 2 || pathname === "/porovnani-vozidel") return null;
+  if (!shouldShowCompareBar(enabled, ids.length, pathname)) return null;
 
   return (
     <div className="border-t border-border/60 bg-background/95 backdrop-blur-md">
       <div className="mx-auto w-full max-w-[1920px] px-4 md:px-12 py-3 flex items-center gap-3 flex-wrap">
         <Scale className="w-4 h-4 text-primary shrink-0" />
         <span className="text-sm font-montserrat text-foreground">
-          {ids.length} {ids.length < 5 ? "vozy" : "vozů"} k porovnání
+          {ids.length} {ids.length === 1 ? "vůz" : ids.length < 5 ? "vozy" : "vozů"} k porovnání
         </span>
         <div className="ml-auto flex items-center gap-2">
           <Link to="/porovnani-vozidel" className="chrome-button !px-4 !py-2 text-xs">

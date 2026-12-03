@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * doesn't shift when real cards stream in.
  *
  * Mirrors:
- *  - aspect-[3/2] image area
+ *  - aspect-[4/3] image area
  *  - title (2 lines)
  *  - 3 spec rows
  *  - price block on bottom border
@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const VehicleCardSkeleton = () => {
   return (
     <div className="glass-card overflow-hidden flex flex-col h-full">
-      <Skeleton className="rounded-none rounded-t-lg aspect-[3/2] w-full" />
+      <Skeleton className="rounded-none rounded-t-lg aspect-[4/3] w-full" />
       <div className="p-5 flex flex-col flex-grow gap-3">
         <Skeleton className="h-5 w-4/5" />
         <Skeleton className="h-4 w-2/3" />

@@ -6,6 +6,7 @@ import type { DbVehicle } from "@/hooks/useVehicles";
 import { getVehicleCardImage, VEHICLE_IMAGE_PLACEHOLDER } from "@/lib/vehicleImageSelection";
 import { useCompare } from "@/contexts/CompareContext";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
+import { optimizeImage, buildSrcSet } from "@/lib/imageOptimizer";
 import logoPardubice from "@/assets/logo-pardubice.webp";
 
 interface VehicleCardProps {
@@ -43,7 +44,9 @@ const VehicleCard = ({ vehicle, index = 0 }: VehicleCardProps) => {
         <div className="relative overflow-hidden rounded-t-lg bg-background aspect-[4/3]">
           {hasImage ? (
             <img
-              src={cardImageUrl}
+              src={optimizeImage(cardImageUrl, "card")}
+              srcSet={buildSrcSet(cardImageUrl, [400, 640, 800], 72) || undefined}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               alt={vehicle.name}
               className="absolute inset-0 w-full h-full object-contain"
               loading={isPriority ? "eager" : "lazy"}
@@ -51,7 +54,11 @@ const VehicleCard = ({ vehicle, index = 0 }: VehicleCardProps) => {
               decoding="async"
               onError={(e) => {
                 const img = e.currentTarget;
-                if (!img.src.endsWith(PLACEHOLDER)) {
+                if (img.src.includes("/render/image/") && !img.dataset.fallback) {
+                  img.dataset.fallback = "1";
+                  img.srcset = "";
+                  img.src = cardImageUrl;
+                } else if (!img.src.endsWith(PLACEHOLDER)) {
                   img.src = PLACEHOLDER;
                   img.srcset = "";
                 }

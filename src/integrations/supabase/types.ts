@@ -19,6 +19,7 @@ export type Database = {
           seen_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           seen_at?: string
           user_id: string
@@ -39,7 +40,7 @@ export type Database = {
           id: string
           listed_price: number | null
           make: string
-          metadata: Json
+          metadata: NonNullable<Json>
           mileage: number | null
           model: string
           showroom_mode: boolean
@@ -49,6 +50,7 @@ export type Database = {
           vin: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           contacts_count?: number
           created_at?: string
@@ -58,7 +60,7 @@ export type Database = {
           id?: string
           listed_price?: number | null
           make?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           mileage?: number | null
           model?: string
           showroom_mode?: boolean
@@ -77,7 +79,7 @@ export type Database = {
           id?: string
           listed_price?: number | null
           make?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           mileage?: number | null
           model?: string
           showroom_mode?: boolean
@@ -94,31 +96,32 @@ export type Database = {
           confidence: number
           created_at: string
           id: string
-          input_snapshot: Json
+          input_snapshot: NonNullable<Json>
           market_avg: number | null
           market_high: number | null
           market_low: number | null
-          reasons_down: Json
-          reasons_up: Json
+          reasons_down: NonNullable<Json>
+          reasons_up: NonNullable<Json>
           recommended: number | null
           sell_speed: string
-          sources: Json
+          sources: NonNullable<Json>
           vehicle_id: string | null
           vin: string
         }
+        ComputedFields: never
         Insert: {
           confidence?: number
           created_at?: string
           id?: string
-          input_snapshot?: Json
+          input_snapshot?: NonNullable<Json>
           market_avg?: number | null
           market_high?: number | null
           market_low?: number | null
-          reasons_down?: Json
-          reasons_up?: Json
+          reasons_down?: NonNullable<Json>
+          reasons_up?: NonNullable<Json>
           recommended?: number | null
           sell_speed?: string
-          sources?: Json
+          sources?: NonNullable<Json>
           vehicle_id?: string | null
           vin?: string
         }
@@ -126,15 +129,15 @@ export type Database = {
           confidence?: number
           created_at?: string
           id?: string
-          input_snapshot?: Json
+          input_snapshot?: NonNullable<Json>
           market_avg?: number | null
           market_high?: number | null
           market_low?: number | null
-          reasons_down?: Json
-          reasons_up?: Json
+          reasons_down?: NonNullable<Json>
+          reasons_up?: NonNullable<Json>
           recommended?: number | null
           sell_speed?: string
-          sources?: Json
+          sources?: NonNullable<Json>
           vehicle_id?: string | null
           vin?: string
         }
@@ -145,15 +148,16 @@ export type Database = {
           cache_key: string
           cache_type: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           ttl_seconds: number | null
         }
+        ComputedFields: never
         Insert: {
           cache_key?: string
           cache_type?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           ttl_seconds?: number | null
         }
@@ -161,7 +165,7 @@ export type Database = {
           cache_key?: string
           cache_type?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           ttl_seconds?: number | null
         }
@@ -169,7 +173,7 @@ export type Database = {
       }
       export_logs: {
         Row: {
-          context: Json
+          context: NonNullable<Json>
           created_at: string
           id: string
           level: string
@@ -178,8 +182,9 @@ export type Database = {
           portal: Database["public"]["Enums"]["export_portal"] | null
           vehicle_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           level?: string
@@ -189,7 +194,7 @@ export type Database = {
           vehicle_id?: string | null
         }
         Update: {
-          context?: Json
+          context?: NonNullable<Json>
           created_at?: string
           id?: string
           level?: string
@@ -217,6 +222,7 @@ export type Database = {
           image_url: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           alt_text?: string
           caption?: string
@@ -241,6 +247,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -265,6 +272,7 @@ export type Database = {
           type: string
           vehicle_model: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -292,7 +300,7 @@ export type Database = {
       marketing_banners: {
         Row: {
           click_count: number
-          content_data: Json
+          content_data: NonNullable<Json>
           content_type: string
           created_at: string
           cta_text: string
@@ -302,26 +310,27 @@ export type Database = {
           impression_count: number
           is_active: boolean
           layout_variant: string
-          link_config: Json
+          link_config: NonNullable<Json>
           link_url: string
           media_url: string
           name: string
-          position_matrix: Json
+          position_matrix: NonNullable<Json>
           show_desktop: boolean
           show_mobile: boolean
           show_tablet: boolean
           sort_order: number
           start_date: string | null
           style_preset: string
-          styles: Json
+          styles: NonNullable<Json>
           subheadline: string
           target_page: string
           target_position: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           click_count?: number
-          content_data?: Json
+          content_data?: NonNullable<Json>
           content_type?: string
           created_at?: string
           cta_text?: string
@@ -331,18 +340,18 @@ export type Database = {
           impression_count?: number
           is_active?: boolean
           layout_variant?: string
-          link_config?: Json
+          link_config?: NonNullable<Json>
           link_url?: string
           media_url?: string
           name: string
-          position_matrix?: Json
+          position_matrix?: NonNullable<Json>
           show_desktop?: boolean
           show_mobile?: boolean
           show_tablet?: boolean
           sort_order?: number
           start_date?: string | null
           style_preset?: string
-          styles?: Json
+          styles?: NonNullable<Json>
           subheadline?: string
           target_page?: string
           target_position?: string
@@ -350,7 +359,7 @@ export type Database = {
         }
         Update: {
           click_count?: number
-          content_data?: Json
+          content_data?: NonNullable<Json>
           content_type?: string
           created_at?: string
           cta_text?: string
@@ -360,18 +369,18 @@ export type Database = {
           impression_count?: number
           is_active?: boolean
           layout_variant?: string
-          link_config?: Json
+          link_config?: NonNullable<Json>
           link_url?: string
           media_url?: string
           name?: string
-          position_matrix?: Json
+          position_matrix?: NonNullable<Json>
           show_desktop?: boolean
           show_mobile?: boolean
           show_tablet?: boolean
           sort_order?: number
           start_date?: string | null
           style_preset?: string
-          styles?: Json
+          styles?: NonNullable<Json>
           subheadline?: string
           target_page?: string
           target_position?: string
@@ -398,6 +407,7 @@ export type Database = {
           utm_source: string | null
           visitor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entry_referrer?: string | null
@@ -447,6 +457,7 @@ export type Database = {
           source: string
           visitor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -481,6 +492,7 @@ export type Database = {
           vehicles_found: number | null
           vehicles_updated: number | null
         }
+        ComputedFields: never
         Insert: {
           error_message?: string | null
           finished_at?: string | null
@@ -521,6 +533,7 @@ export type Database = {
           updated_at: string
           vehicle_class: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -560,6 +573,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
@@ -576,29 +590,30 @@ export type Database = {
       }
       smart_capture_photos: {
         Row: {
-          ai_classification: Json
+          ai_classification: NonNullable<Json>
           created_at: string
           height: number | null
           id: string
           is_main: boolean
           original_url: string
           processed_url: string
-          quality: Json
+          quality: NonNullable<Json>
           quality_score: number
           session_id: string
           shot_index: number
           shot_type: string
           width: number | null
         }
+        ComputedFields: never
         Insert: {
-          ai_classification?: Json
+          ai_classification?: NonNullable<Json>
           created_at?: string
           height?: number | null
           id?: string
           is_main?: boolean
           original_url?: string
           processed_url?: string
-          quality?: Json
+          quality?: NonNullable<Json>
           quality_score?: number
           session_id: string
           shot_index?: number
@@ -606,14 +621,14 @@ export type Database = {
           width?: number | null
         }
         Update: {
-          ai_classification?: Json
+          ai_classification?: NonNullable<Json>
           created_at?: string
           height?: number | null
           id?: string
           is_main?: boolean
           original_url?: string
           processed_url?: string
-          quality?: Json
+          quality?: NonNullable<Json>
           quality_score?: number
           session_id?: string
           shot_index?: number
@@ -633,10 +648,10 @@ export type Database = {
       smart_capture_sessions: {
         Row: {
           created_at: string
-          decoded_data: Json
+          decoded_data: NonNullable<Json>
           has_360: boolean
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           published_vehicle_id: string | null
           quality_score: number
           status: string
@@ -644,12 +659,13 @@ export type Database = {
           user_id: string
           vin: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          decoded_data?: Json
+          decoded_data?: NonNullable<Json>
           has_360?: boolean
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           published_vehicle_id?: string | null
           quality_score?: number
           status?: string
@@ -659,10 +675,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          decoded_data?: Json
+          decoded_data?: NonNullable<Json>
           has_360?: boolean
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           published_vehicle_id?: string | null
           quality_score?: number
           status?: string
@@ -708,6 +724,7 @@ export type Database = {
           voice_control: string
           watermark: string
         }
+        ComputedFields: never
         Insert: {
           ai_classify_shots?: string
           ai_quality_check?: string
@@ -788,6 +805,7 @@ export type Database = {
           sort_order: number
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -835,6 +853,7 @@ export type Database = {
           test_mode_locked: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_export_enabled?: boolean
           created_at?: string
@@ -910,6 +929,7 @@ export type Database = {
           step: string | null
           visitor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -942,6 +962,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -956,17 +977,17 @@ export type Database = {
       }
       vehicle_appearance_profiles: {
         Row: {
-          analysis: Json
+          analysis: NonNullable<Json>
           body_color_hex: string | null
           clearcoat: number
           created_at: string
-          damages: Json
+          damages: NonNullable<Json>
           glass_opacity: number
           id: string
           interior_color_hex: string | null
           notes: string | null
           paint_finish: string
-          photos: Json
+          photos: NonNullable<Json>
           roughness: number
           status: string
           trim_style: string
@@ -975,18 +996,19 @@ export type Database = {
           wheel_condition: string | null
           wheel_style: string
         }
+        ComputedFields: never
         Insert: {
-          analysis?: Json
+          analysis?: NonNullable<Json>
           body_color_hex?: string | null
           clearcoat?: number
           created_at?: string
-          damages?: Json
+          damages?: NonNullable<Json>
           glass_opacity?: number
           id?: string
           interior_color_hex?: string | null
           notes?: string | null
           paint_finish?: string
-          photos?: Json
+          photos?: NonNullable<Json>
           roughness?: number
           status?: string
           trim_style?: string
@@ -996,17 +1018,17 @@ export type Database = {
           wheel_style?: string
         }
         Update: {
-          analysis?: Json
+          analysis?: NonNullable<Json>
           body_color_hex?: string | null
           clearcoat?: number
           created_at?: string
-          damages?: Json
+          damages?: NonNullable<Json>
           glass_opacity?: number
           id?: string
           interior_color_hex?: string | null
           notes?: string | null
           paint_finish?: string
-          photos?: Json
+          photos?: NonNullable<Json>
           roughness?: number
           status?: string
           trim_style?: string
@@ -1034,13 +1056,14 @@ export type Database = {
           last_error: string
           last_export_at: string | null
           last_success_at: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           payload_hash: string
           portal: Database["public"]["Enums"]["export_portal"]
           status: Database["public"]["Enums"]["export_status"]
           updated_at: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -1049,7 +1072,7 @@ export type Database = {
           last_error?: string
           last_export_at?: string | null
           last_success_at?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           payload_hash?: string
           portal: Database["public"]["Enums"]["export_portal"]
           status?: Database["public"]["Enums"]["export_status"]
@@ -1064,7 +1087,7 @@ export type Database = {
           last_error?: string
           last_export_at?: string | null
           last_success_at?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           payload_hash?: string
           portal?: Database["public"]["Enums"]["export_portal"]
           status?: Database["public"]["Enums"]["export_status"]
@@ -1091,18 +1114,19 @@ export type Database = {
           showroom_applied_at: string | null
           showroom_error: string
           showroom_generated_at: string | null
-          showroom_history: Json
+          showroom_history: NonNullable<Json>
           showroom_mask_url: string
-          showroom_metadata: Json
-          showroom_placement: Json
+          showroom_metadata: NonNullable<Json>
+          showroom_placement: NonNullable<Json>
           showroom_progress: number
           showroom_status: string
           showroom_thumb_url: string
           showroom_url: string
-          showroom_validation: Json
+          showroom_validation: NonNullable<Json>
           sort_order: number
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1112,15 +1136,15 @@ export type Database = {
           showroom_applied_at?: string | null
           showroom_error?: string
           showroom_generated_at?: string | null
-          showroom_history?: Json
+          showroom_history?: NonNullable<Json>
           showroom_mask_url?: string
-          showroom_metadata?: Json
-          showroom_placement?: Json
+          showroom_metadata?: NonNullable<Json>
+          showroom_placement?: NonNullable<Json>
           showroom_progress?: number
           showroom_status?: string
           showroom_thumb_url?: string
           showroom_url?: string
-          showroom_validation?: Json
+          showroom_validation?: NonNullable<Json>
           sort_order?: number
           vehicle_id: string
         }
@@ -1133,15 +1157,15 @@ export type Database = {
           showroom_applied_at?: string | null
           showroom_error?: string
           showroom_generated_at?: string | null
-          showroom_history?: Json
+          showroom_history?: NonNullable<Json>
           showroom_mask_url?: string
-          showroom_metadata?: Json
-          showroom_placement?: Json
+          showroom_metadata?: NonNullable<Json>
+          showroom_placement?: NonNullable<Json>
           showroom_progress?: number
           showroom_status?: string
           showroom_thumb_url?: string
           showroom_url?: string
-          showroom_validation?: Json
+          showroom_validation?: NonNullable<Json>
           sort_order?: number
           vehicle_id?: string
         }
@@ -1182,7 +1206,7 @@ export type Database = {
           power: string
           price_with_vat: number
           show_room_enabled: boolean
-          show_room_images: Json
+          show_room_images: NonNullable<Json>
           show_vat: boolean
           showroom_image_url: string | null
           showroom_mode: string
@@ -1213,6 +1237,7 @@ export type Database = {
           warranty_enabled: boolean
           year: number
         }
+        ComputedFields: never
         Insert: {
           ar_color_hex?: string | null
           ar_model_config?: Json | null
@@ -1239,7 +1264,7 @@ export type Database = {
           power?: string
           price_with_vat: number
           show_room_enabled?: boolean
-          show_room_images?: Json
+          show_room_images?: NonNullable<Json>
           show_vat?: boolean
           showroom_image_url?: string | null
           showroom_mode?: string
@@ -1296,7 +1321,7 @@ export type Database = {
           power?: string
           price_with_vat?: number
           show_room_enabled?: boolean
-          show_room_images?: Json
+          show_room_images?: NonNullable<Json>
           show_vat?: boolean
           showroom_image_url?: string | null
           showroom_mode?: string
@@ -1340,6 +1365,7 @@ export type Database = {
           unsubscribe_token: string
           year_min: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1372,6 +1398,7 @@ export type Database = {
           vibe: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string

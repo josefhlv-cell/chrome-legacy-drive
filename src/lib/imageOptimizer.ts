@@ -35,17 +35,32 @@ export const optimizeImage = (
   if (!url.includes(PUBLIC_OBJECT_MARKER)) return url;
 
   const { width, quality } = PRESETS[preset];
-  const rewritten = url.replace(PUBLIC_OBJECT_MARKER, RENDER_MARKER);
-  const params = new URLSearchParams({
-    width: String(width),
-    quality: String(quality),
-    // resize=contain → server keeps full image, no crop. UI uses object-contain
-    // on a dark background so the entire car is visible regardless of source ratio.
-    resize: "contain",
-  });
-  if (format === "webp") params.set("format", "webp");
-  else if (format === "avif") params.set("format", "avif");
-  return `${rewritten}?${params.toString()}`;
+  return renderUrl(url, width, quality, format);
+};
+
+/**
+ * Rewrites a public storage URL to the render endpoint. A query the URL
+ * already carries (a cache-busting `?v=`) is kept as extra parameters, never
+ * appended as a second `?`, which would break the address.
+ */
+const renderUrl = (
+  url: string,
+  width: number,
+  quality: number,
+  format: ImageFormat,
+): string => {
+  const hashAt = url.indexOf("#");
+  const clean = hashAt >= 0 ? url.slice(0, hashAt) : url;
+  const queryAt = clean.indexOf("?");
+  const path = queryAt >= 0 ? clean.slice(0, queryAt) : clean;
+  const params = new URLSearchParams(queryAt >= 0 ? clean.slice(queryAt + 1) : "");
+  params.set("width", String(width));
+  params.set("quality", String(quality));
+  // resize=contain → server keeps full image, no crop. UI uses object-contain
+  // on a dark background so the entire car is visible regardless of source ratio.
+  params.set("resize", "contain");
+  if (format === "webp" || format === "avif") params.set("format", format);
+  return `${path.replace(PUBLIC_OBJECT_MARKER, RENDER_MARKER)}?${params.toString()}`;
 };
 
 /** Build a srcset with multiple widths for responsive <img>. */
@@ -56,11 +71,7 @@ export const buildSrcSet = (
   format: "webp" | "avif" = "webp",
 ): string => {
   if (!url || !url.includes(PUBLIC_OBJECT_MARKER)) return "";
-  const base = url.replace(PUBLIC_OBJECT_MARKER, RENDER_MARKER);
   return widths
-    .map(
-      (w) =>
-        `${base}?width=${w}&quality=${quality}&resize=contain&format=${format} ${w}w`,
-    )
+    .map((w) => `${renderUrl(url, w, quality, format)} ${w}w`)
     .join(", ");
 };

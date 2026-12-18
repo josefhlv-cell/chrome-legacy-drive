@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence, type PanInfo } from "framer-motion";
 import { ChevronLeft, ChevronRight, Loader2, X, ZoomIn, ZoomOut } from "lucide-react";
 import logoPardubice from "@/assets/logo-pardubice.webp";
+import { GALLERY_MAIN_SIZES, galleryImageSources, neighbourIndexes } from "@/lib/vehicleGalleryImages";
 
 interface VehicleGalleryProps {
   images: string[];
@@ -20,14 +21,42 @@ const VehicleGallery = ({ images, vehicleName, initialIndex = 0, inventoryNumber
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hiResLoaded, setHiResLoaded] = useState(false);
+  // The lightbox starts on a 1600 px version; the uploaded file is fetched only once the visitor zooms in.
+  const [fullRes, setFullRes] = useState(false);
+  // Set when a resized photo fails to load: the gallery then shows the uploaded files instead.
+  const [useOriginals, setUseOriginals] = useState(false);
+  const [mainLoadedIndex, setMainLoadedIndex] = useState<number | null>(null);
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const sources = useMemo(
+    () => images.map((url) => galleryImageSources(url, useOriginals)),
+    [images, useOriginals],
+  );
 
   // Reset zoom when image changes or lightbox opens/closes
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setHiResLoaded(false);
+    // A screen with more pixels than the 1600 px version gets the uploaded file straight away.
+    setFullRes(window.innerWidth * (window.devicePixelRatio || 1) > 1700);
   }, [selectedIndex, lightboxOpen]);
+
+  useEffect(() => {
+    if (zoom > 1) setFullRes(true);
+  }, [zoom]);
+
+  // Once the shown photo has arrived, fetch its two neighbours so swiping is instant.
+  // The rest of the gallery is not downloaded until the visitor reaches it.
+  useEffect(() => {
+    if (mainLoadedIndex !== selectedIndex) return;
+    for (const i of neighbourIndexes(selectedIndex, sources.length)) {
+      const img = new Image();
+      img.decoding = "async";
+      img.sizes = GALLERY_MAIN_SIZES;
+      if (sources[i].mainSrcSet) img.srcset = sources[i].mainSrcSet;
+      img.src = sources[i].main;
+    }
+  }, [mainLoadedIndex, selectedIndex, sources]);
 
   useEffect(() => {
     setSelectedIndex(initialIndex);
@@ -51,7 +80,11 @@ const VehicleGallery = ({ images, vehicleName, initialIndex = 0, inventoryNumber
         <AnimatePresence mode="wait">
           <motion.img
             key={selectedIndex}
-            src={images[selectedIndex]}
+            src={sources[selectedIndex].main}
+            srcSet={sources[selectedIndex].mainSrcSet}
+            sizes={GALLERY_MAIN_SIZES}
+            onLoad={() => setMainLoadedIndex(selectedIndex)}
+            onError={() => setUseOriginals(true)}
             alt={`${vehicleName} - foto ${selectedIndex + 1}`}
             className="absolute inset-0 h-full w-full object-contain object-center touch-pan-y bg-muted/30"
             decoding="async"
@@ -118,7 +151,8 @@ const VehicleGallery = ({ images, vehicleName, initialIndex = 0, inventoryNumber
               }`}
             >
               <img
-                src={img}
+                src={sources[i].thumb}
+                onError={() => setUseOriginals(true)}
                 alt={`${vehicleName} thumbnail ${i + 1}`}
                 className="h-12 w-16 bg-muted/40 object-contain object-center"
                 loading="lazy"
@@ -228,10 +262,12 @@ const VehicleGallery = ({ images, vehicleName, initialIndex = 0, inventoryNumber
                 if (e.touches.length < 2) pinchRef.current = null;
               }}
             >
-              {/* Intermediate placeholder: 1280px WebP shows instantly while 7.5MB original loads behind it */}
+              {/* Placeholder: the page photo is already downloaded, so it shows at once while the sharper one loads */}
               {!hiResLoaded && (
                 <img
-                  src={images[selectedIndex]}
+                  src={sources[selectedIndex].main}
+                  srcSet={sources[selectedIndex].mainSrcSet}
+                  sizes={GALLERY_MAIN_SIZES}
                   alt=""
                   aria-hidden="true"
                   className="absolute max-w-[95vw] max-h-[90vh] object-contain rounded-lg select-none pointer-events-none"
@@ -245,7 +281,8 @@ const VehicleGallery = ({ images, vehicleName, initialIndex = 0, inventoryNumber
                 initial={{ opacity: 0 }}
                 animate={{ opacity: hiResLoaded ? 1 : 0 }}
                 exit={{ opacity: 0 }}
-                src={images[selectedIndex]}
+                src={fullRes ? sources[selectedIndex].original : sources[selectedIndex].lightbox}
+                onError={() => setUseOriginals(true)}
                 alt={`${vehicleName} - foto ${selectedIndex + 1}`}
                 className="max-w-[95vw] max-h-[90vh] object-contain rounded-lg select-none"
                 style={{

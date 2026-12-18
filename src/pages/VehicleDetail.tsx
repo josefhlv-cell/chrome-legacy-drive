@@ -17,11 +17,14 @@ import {
   ChevronDown,
   Info,
   Scale,
+  Repeat,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import VehicleGallery from "@/components/VehicleGallery";
+import VehicleInquiryDialog from "@/components/VehicleInquiryDialog";
+import type { InquiryMode } from "@/lib/vehicleInquiry";
 import {
   formatPrice,
   priceWithVatFromNet,
@@ -54,6 +57,8 @@ const VehicleDetail = () => {
     useState<number | null>(null);
   const [vinCopied, setVinCopied] = useState(false);
   const [showExtra, setShowExtra] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [inquiryMode, setInquiryMode] = useState<InquiryMode>("inquiry");
 
   const compareEnabled = useFeatureFlag(
     "feature_vehicle_compare_enabled"
@@ -660,12 +665,22 @@ const VehicleDetail = () => {
               {/* ACTION BUTTONS */}
               <div className="mt-6 flex flex-wrap gap-4">
 
-                <Link
-                  to="/kontakt"
+                <button
+                  type="button"
+                  onClick={() => { setInquiryMode("inquiry"); setInquiryOpen(true); }}
                   className="chrome-button inline-block text-center flex-1"
                 >
                   Mám zájem o tento vůz
-                </Link>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setInquiryMode("trade-in"); setInquiryOpen(true); }}
+                  className="outline-button inline-flex items-center justify-center gap-2 flex-1"
+                >
+                  <Repeat className="w-4 h-4" />
+                  Nabídnout protiúčet
+                </button>
 
                 {compareEnabled && (
                   <button
@@ -685,6 +700,20 @@ const VehicleDetail = () => {
                 )}
 
               </div>
+
+              <VehicleInquiryDialog
+                open={inquiryOpen}
+                onOpenChange={setInquiryOpen}
+                mode={inquiryMode}
+                onModeChange={setInquiryMode}
+                vehicle={{
+                  name: vehicle.name,
+                  url: `${window.location.origin}/vozidla/${vehicle.id}`,
+                  price: `${formatPrice(vehicle.price_with_vat)}${vehicle.show_vat ? " bez DPH" : ""}`,
+                  vin: vehicle.vin,
+                  inventoryNumber: (vehicle as any).inventory_number,
+                }}
+              />
 
               {/* AR náhled — jen u modelů, pro které máme 3D model (Pacifica).
                   Zákazník si postaví vůz v reálné velikosti před sebe. */}

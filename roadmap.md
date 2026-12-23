@@ -30,6 +30,7 @@
 - [x] Fix main photo, storage URLs and session creation failure.
 - [x] Test rules and authenticated mobile-to-desktop flow (10 unit tests, session failure, upload retry, 19 skips, PC ZIP, completion, saved form and landscape retake).
 # Editable window sale signs
+- [x] Resolve AI equipment by the current vehicle VIN, keep shared layout token-only, require review of typical equipment before export; test two cars, invalid VIN, missing result, print and PDF without real AI calls or Cloud writes.
 - [x] Add free-layout A4 editor with movable/resizable text, frames, logos, photos and QR, typography and undo/redo; retain the existing flyer.
 - [x] Automatically persist one admin-only last-edited layout in Lovable Cloud and reuse it with current vehicle placeholders; no template picker required.
 - [x] Verify authenticated editing, geometry, logo upload, undo/redo, autosave/reload and reuse for another vehicle; mobile preview and legacy flyer retained.

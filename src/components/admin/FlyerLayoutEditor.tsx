@@ -15,7 +15,7 @@ import type { Json } from "@/integrations/supabase/types";
 import type { DbVehicle } from "@/hooks/useVehicles";
 import { useToast } from "@/hooks/use-toast";
 import logo from "@/assets/logo-pardubice.webp";
-import { changeOrientation, constrainElement, FLYER_FIELDS, FLYER_FONTS, flyerDocumentSchema, flyerTextOverflows, initialFlyer, linkFlyerVehicleFields, newElement, pageSize, resolveFlyerText, vehicleFields, type FlyerDocument, type FlyerElement } from "@/lib/flyerEditor";
+import { changeOrientation, constrainElement, FLYER_FIELDS, FLYER_FONTS, flyerDocumentSchema, flyerEquipmentKey, flyerEquipmentReady, flyerEquipmentText, flyerTextOverflows, initialFlyer, linkFlyerVehicleFields, newElement, pageSize, resolveFlyerText, vehicleFields, type FlyerDocument, type FlyerElement } from "@/lib/flyerEditor";
 
 const LAST_DESIGN_ID = "00000000-0000-4000-8000-000000000001";
 const queryKey = ["last-vehicle-flyer-layout"];
@@ -39,7 +39,24 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
   const [initialized, setInitialized] = useState(false), [savedSignature, setSavedSignature] = useState("");
   const [scale, setScale] = useState(0.65), [busy, setBusy] = useState(false), [pdf, setPdf] = useState<Blob | null>(null);
   const shell = useRef<HTMLDivElement>(null), pageRef = useRef<HTMLDivElement>(null);
-  const size = pageSize(doc.orientation), fields = vehicleFields(vehicle, siteUrl);
+  const vin = (vehicle.vin || "").trim().toUpperCase();
+  const equipmentIdentity = JSON.stringify(flyerEquipmentKey(vehicle.id, vin));
+  const needsEquipment = doc.elements.some(e => e.kind === "text" && /\{\{\s*výbava\s*\}\}/.test(e.text));
+  const validVin = /^[A-HJ-NPR-Z0-9]{17}$/.test(vin);
+  const [equipmentReview, setEquipmentReview] = useState({ identity: "", text: "", confirmed: false });
+  const equipment = useQuery({
+    queryKey: flyerEquipmentKey(vehicle.id, vin), enabled: open && initialized && needsEquipment && validVin,
+    staleTime: Infinity, retry: false, refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("vin-decode", { body: { vin } });
+      if (error) throw new Error("Výbavu se nepodařilo načíst. Zkuste to znovu.");
+      return flyerEquipmentText(data);
+    },
+  });
+  const reviewed = equipmentReview.identity === equipmentIdentity;
+  const equipmentText = reviewed ? equipmentReview.text : equipment.data || "";
+  const equipmentConfirmed = reviewed && equipmentReview.confirmed;
+  const size = pageSize(doc.orientation), fields = vehicleFields(vehicle, siteUrl, equipmentText);
   const selected = doc.elements.find(e => e.id === selectedId);
   const photo = [...(vehicle.vehicle_images ?? [])].sort((a, b) => Number(b.is_main) - Number(a.is_main) || a.sort_order - b.sort_order)[0]?.image_url || vehicle.image_url || "";
   const [overflowIds, setOverflowIds] = useState<string[]>([]);
@@ -74,7 +91,7 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirty]);
-  useEffect(() => { setPdf(null); }, [signature, vehicle.id]);
+  useEffect(() => { setPdf(null); }, [signature, vehicle.id, vin, equipmentText, equipmentConfirmed]);
   useEffect(() => {
     const update = () => setScale(Math.min(1, Math.max(0.15, ((shell.current?.clientWidth ?? 600) - 24) / size.width)));
     update(); const observer = new ResizeObserver(update); if (shell.current) observer.observe(shell.current);
@@ -118,9 +135,10 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
     const observer = new ResizeObserver(update);
     pageRef.current?.querySelectorAll<HTMLElement>("[data-flyer-content]").forEach(node => observer.observe(node));
     return () => { cancelled = true; observer.disconnect(); };
-  }, [doc, vehicle, initialized]);
+  }, [doc, vehicle, initialized, equipmentText]);
   const copyForExport = () => {
     if (!pageRef.current) throw new Error("Cedule není připravena.");
+    if (needsEquipment && !flyerEquipmentReady({ validVin, fetching: equipment.isFetching, failed: equipment.isError, text: equipmentText, confirmed: equipmentConfirmed })) throw new Error("Před tiskem zkontrolujte a potvrďte výbavu podle VIN, nebo pole výbavy odeberte.");
     const currentOverflow = measureOverflow();
     setOverflowIds(currentOverflow);
     if (currentOverflow.length) {
@@ -189,6 +207,14 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
         <Button size="sm" variant="ghost" aria-label="Znovu" disabled={!future.length} onClick={() => { setHistory(h => [...h, doc]); setDoc(future[0]); setFuture(f => f.slice(1)); }}><Redo2 className="w-4 h-4" /></Button>
         <span role="status" className="text-xs text-muted-foreground ml-auto">{save.isPending ? "Ukládám vzhled…" : save.isError ? "Uložení selhalo" : dirty ? "Neuložené změny" : "Vzhled uložen"}</span>
       </div>
+      {needsEquipment && <section className="rounded-lg border p-3 space-y-2" aria-label="Výbava aktuálního vozu">
+        <h3 className="text-sm font-semibold">Výbava podle VIN — {vehicle.name}</h3>
+        <p className="text-xs text-muted-foreground">VIN: {vin || "není vyplněn"}. AI připravuje typickou výbavu podle dekódované značky, modelu, roku a verze. Nejde o ověřený tovární seznam tohoto kusu. Opravte návrh podle skutečného vozu a potvrďte jej před tiskem. Výsledek se neukládá do společného vzhledu ani do inzerátu.</p>
+        {!validVin ? <p role="alert" className="text-sm text-destructive">Vyplňte u vozu platný 17místný VIN nebo odeberte pole výbavy.</p> : equipment.isFetching ? <p role="status">Generuji návrh výbavy podle VIN…</p> : equipment.isError ? <div role="alert"><p className="text-sm text-destructive">{equipment.error.message}</p><Button size="sm" variant="outline" onClick={() => equipment.refetch()}>Zkusit výbavu znovu</Button></div> : equipmentText && <>
+          <label className="text-xs block">Návrh výbavy pro tento vůz<Textarea aria-label="Návrh výbavy pro tento vůz" value={equipmentText} maxLength={12000} rows={3} onChange={e => setEquipmentReview({ identity: equipmentIdentity, text: e.target.value, confirmed: false })} /></label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={equipmentConfirmed} onChange={e => setEquipmentReview({ identity: equipmentIdentity, text: equipmentText, confirmed: e.target.checked })} />Zkontroloval jsem výbavu podle skutečného vozu</label>
+        </>}
+      </section>}
       {overflowIds.length > 0 && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 space-y-2">
         <p className="text-sm font-semibold text-destructive">Text se nevejde do rámečku ({overflowIds.length}). Tisk a PDF čekají na opravu.</p>
         <p className="text-xs">Červeně jsou označené problémové rámečky i položky seznamu. Kliknutím níže otevřete jejich vlastnosti; zvětšete výšku nebo šířku, zmenšete písmo nebo zkraťte text.</p>

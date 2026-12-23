@@ -40,20 +40,30 @@ export function changeOrientation(doc: FlyerDocument, orientation: FlyerDocument
   return { ...doc, orientation, elements: doc.elements.map(e => constrainElement({ ...e, x: e.x / a.width * b.width, y: e.y / a.height * b.height, width: e.width / a.width * b.width, height: e.height / a.height * b.height }, orientation)) };
 }
 export const FLYER_FIELDS = [
-  ["název", "Název vozu"], ["rok", "Rok"], ["nájezd", "Nájezd"], ["cena", "Cena"], ["dph", "Řádek DPH"], ["motor", "Motor"], ["palivo", "Palivo"], ["převodovka", "Převodovka"], ["výkon", "Výkon"], ["barva", "Barva"], ["vin", "VIN"], ["popis", "Popis"], ["odkaz", "Odkaz na vůz"],
+  ["název", "Název vozu"], ["rok", "Rok"], ["nájezd", "Nájezd"], ["cena", "Cena"], ["dph", "Řádek DPH"], ["motor", "Motor"], ["palivo", "Palivo"], ["převodovka", "Převodovka"], ["výkon", "Výkon"], ["barva", "Barva"], ["vin", "VIN"], ["výbava", "Výbava podle VIN"], ["popis", "Popis"], ["odkaz", "Odkaz na vůz"],
 ] as const;
 // Older layouts may contain literal values in named vehicle fields. Preserve
 // their geometry and styling, but store the field token rather than car data.
 export function linkFlyerVehicleFields(doc: FlyerDocument): FlyerDocument {
   return { ...doc, elements: doc.elements.map(e => {
+    if (e.kind === "text" && ["Výbava / vlastní text", "Výbava", "Výbava podle VIN"].includes(e.label)) return { ...e, label: "Výbava podle VIN", text: "{{výbava}}" };
     if (e.kind !== "text" || /\{\{[^{}]+\}\}/.test(e.text)) return e;
     const field = FLYER_FIELDS.find(([, label]) => label === e.label);
     if (!field) return e;
     return { ...e, text: `{{${field[0]}}}` };
   }) };
 }
-export function vehicleFields(v: DbVehicle, siteUrl: string): Record<string, string> {
-  return { název: v.name || "", rok: String(v.year || ""), nájezd: v.mileage == null ? "" : `${v.mileage.toLocaleString("cs-CZ")} km`, cena: formatPrice(v.price_with_vat), dph: v.show_vat ? `Bez DPH • S DPH ${formatPrice(priceWithVatFromNet(v.price_with_vat))}` : "", motor: v.engine || "", palivo: v.fuel || "", převodovka: v.transmission || "", výkon: v.power || "", barva: v.color || "", vin: v.vin || "", popis: v.description || "", odkaz: `${siteUrl.replace(/\/$/, "")}/vozidla/${v.id}` };
+export function vehicleFields(v: DbVehicle, siteUrl: string, equipment = ""): Record<string, string> {
+  return { název: v.name || "", rok: String(v.year || ""), nájezd: v.mileage == null ? "" : `${v.mileage.toLocaleString("cs-CZ")} km`, cena: formatPrice(v.price_with_vat), dph: v.show_vat ? `Bez DPH • S DPH ${formatPrice(priceWithVatFromNet(v.price_with_vat))}` : "", motor: v.engine || "", palivo: v.fuel || "", převodovka: v.transmission || "", výkon: v.power || "", barva: v.color || "", vin: v.vin || "", výbava: equipment, popis: v.description || "", odkaz: `${siteUrl.replace(/\/$/, "")}/vozidla/${v.id}` };
+}
+export function flyerEquipmentKey(vehicleId: string, vin: string) { return ["flyer-vin-equipment", vehicleId, vin.trim().toUpperCase()] as const; }
+export function flyerEquipmentReady(state: { validVin: boolean; fetching: boolean; failed: boolean; text: string; confirmed: boolean }) {
+  return state.validVin && !state.fetching && !state.failed && !!state.text.trim() && state.confirmed;
+}
+export function flyerEquipmentText(response: unknown): string {
+  const parsed = z.object({ decoded: z.object({ typicalEquipment: z.string().trim().min(1).max(12000) }) }).safeParse(response);
+  if (!parsed.success) throw new Error("Dekodér nevrátil výbavu. Zkuste to znovu nebo odeberte pole výbavy.");
+  return parsed.data.decoded.typicalEquipment;
 }
 export function resolveFlyerText(text: string, fields: Record<string, string>) { return text.replace(/\{\{([^{}]+)\}\}/g, (match, key: string) => fields[key.trim()] ?? match); }
 export function initialFlyer(logo: string): FlyerDocument {
@@ -63,7 +73,7 @@ export function initialFlyer(logo: string): FlyerDocument {
     newElement("text", { label: "Název vozu", text: "{{název}}", x: 208, y: 44, width: 850, height: 126, fontSize: 34, bold: true }),
     newElement("image", { label: "Fotografie vozu", src: "{{fotografie}}", x: 48, y: 168, width: 560, height: 310 }),
     newElement("text", { label: "Technické údaje", text: "Rok: {{rok}}\nNajeto: {{nájezd}}\nMotor: {{motor}}\nPalivo: {{palivo}}\nPřevodovka: {{převodovka}}\nVýkon: {{výkon}}", x: 634, y: 169, width: 414, height: 300, fontSize: 25, borderWidth: 1, padding: 18 }),
-    newElement("text", { label: "Výbava / vlastní text", text: "Výbava a další informace\nDoplňte vlastní text podle vozu.", x: 48, y: 500, width: 775, height: 115, fontSize: 22 }),
+    newElement("text", { label: "Výbava podle VIN", text: "{{výbava}}", x: 48, y: 500, width: 775, height: 115, fontSize: 22 }),
     newElement("qr", { label: "QR – detail vozu", x: 868, y: 492, width: 173, height: 173, padding: 8, background: "#ffffff" }),
     newElement("text", { label: "Cena", text: "{{cena}}", x: 48, y: 625, width: 775, height: 100, fontSize: 54, bold: true }),
     newElement("text", { label: "DPH", text: "{{dph}}", x: 48, y: 725, width: 990, height: 34, fontSize: 19, padding: 4 }),

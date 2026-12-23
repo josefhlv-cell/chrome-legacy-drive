@@ -1,7 +1,30 @@
 import { describe, it, expect } from "vitest";
-import { changeOrientation, constrainElement, initialFlyer, newElement, flyerDocumentSchema, resolveFlyerText, vehicleFields, flyerTextOverflows, linkFlyerVehicleFields } from "./flyerEditor";
+import { changeOrientation, constrainElement, initialFlyer, newElement, flyerDocumentSchema, flyerEquipmentKey, flyerEquipmentReady, flyerEquipmentText, resolveFlyerText, vehicleFields, flyerTextOverflows, linkFlyerVehicleFields } from "./flyerEditor";
 import type { DbVehicle } from "@/hooks/useVehicles";
 describe("editable flyer rules", () => {
+  it("allows equipment export only after review of a successful current VIN result", () => {
+    const ready = { validVin: true, fetching: false, failed: false, text: "DVD", confirmed: true };
+    expect(flyerEquipmentReady(ready)).toBe(true);
+    for (const change of [{ validVin: false }, { fetching: true }, { failed: true }, { text: " " }, { confirmed: false }]) expect(flyerEquipmentReady({ ...ready, ...change })).toBe(false);
+  });
+  it("keeps equipment linked instead of saving a previous car's AI text", () => {
+    const old = newElement("text", { label: "Výbava / vlastní text", text: "Stará výbava", width: 775, fontSize: 22 });
+    const result = linkFlyerVehicleFields({ version: 1, orientation: "landscape", elements: [old] });
+    expect(result.elements[0]).toEqual({ ...old, label: "Výbava podle VIN", text: "{{výbava}}" });
+    expect(resolveFlyerText(result.elements[0].text, vehicleFields({ id: "a" } as DbVehicle, "", "DVD"))).toBe("DVD");
+    expect(resolveFlyerText(result.elements[0].text, vehicleFields({ id: "b" } as DbVehicle, "", "Tažné zařízení"))).toBe("Tažné zařízení");
+    expect(vehicleFields({ id: "c" } as DbVehicle, "").výbava).toBe("");
+  });
+  it("isolates generated results by vehicle and normalized VIN", () => {
+    expect(flyerEquipmentKey("a", " abc ")).toEqual(flyerEquipmentKey("a", "ABC"));
+    expect(flyerEquipmentKey("a", "ABC")).not.toEqual(flyerEquipmentKey("b", "ABC"));
+    expect(flyerEquipmentKey("a", "ABC")).not.toEqual(flyerEquipmentKey("a", "DEF"));
+  });
+  it("rejects missing AI equipment rather than substituting another car's text", () => {
+    expect(flyerEquipmentText({ decoded: { typicalEquipment: " DVD, klimatizace " } })).toBe("DVD, klimatizace");
+    expect(() => flyerEquipmentText({ decoded: {} })).toThrow();
+    expect(() => flyerEquipmentText({ decoded: { typicalEquipment: " " } })).toThrow();
+  });
   it("repairs literal named vehicle fields without changing layout or custom copy", () => {
     const title = newElement("text", { label: "Název vozu", text: "Staré auto", width: 600, fontSize: 32 });
     const custom = newElement("text", { label: "Vlastní nadpis", text: "Zavolejte nám" });

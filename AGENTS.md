@@ -19,3 +19,4 @@
 - Smart Capture background queue image work pauses while shooting, reviewing or accepting a photo, so heavy canvas work cannot freeze capture buttons on phones.
 - Toast viewport is pointer-events-none (toasts themselves auto); on landscape phones its empty full-width strip otherwise blocks bottom buttons like Smart Capture's accept.
 - Smart Capture IndexedDB stores photo bytes as ArrayBuffer (idbBytes.ts), never Blob values, because Safari/WebKit rejects Blob puts and acceptance then fails; reads accept both. Toast viewport sits above the capture overlay (z-200) so errors are visible.
+- The A4 window-sign editor stores one shared last-used layout in the admin-only vehicle_flyer_designs table; vehicle placeholders and the main-photo token resolve at render time so future cars cannot inherit old vehicle details. The legacy flyer remains available.

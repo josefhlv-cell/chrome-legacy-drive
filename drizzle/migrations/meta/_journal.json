@@ -15,6 +15,20 @@
       "when": 1794073948648,
       "tag": "0001_vehicle_card_primary_image_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798023053273,
+      "tag": "0002_editable_vehicle_flyers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798023068300,
+      "tag": "0003_flyer_admin_policy_initplan",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import type { DbVehicle } from "@/hooks/useVehicles";
 import { supabase } from "@/integrations/supabase/client";
 import logoPardubice from "@/assets/logo-pardubice.webp";
 import { useToast } from "@/hooks/use-toast";
+import FlyerLayoutEditor from "./FlyerLayoutEditor";
 
 interface Props {
   open: boolean;
@@ -257,6 +258,7 @@ const normalizeStudioCutout = async (blob: Blob) => {
 
 const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
   const { toast } = useToast();
+  const [freeEditor, setFreeEditor] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewShellRef = useRef<HTMLDivElement>(null);
   const printFlyerRef = useRef<HTMLDivElement>(null);
@@ -661,6 +663,8 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
 
   if (!vehicle || !data) return null;
 
+  if (freeEditor) return <FlyerLayoutEditor open={open} onOpenChange={onOpenChange} vehicle={vehicle} siteUrl={siteUrl} onLegacy={() => setFreeEditor(false)} />;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-7xl max-h-[95vh] overflow-y-auto print:max-w-none print:max-h-none print:overflow-visible">
@@ -876,6 +880,7 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
         </div>
 
         <DialogFooter className="print:hidden gap-2 sm:gap-0">
+          <Button variant="outline" onClick={() => setFreeEditor(true)}>Volný editor cedule</Button>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Zavřít</Button>
           <Button variant="outline" onClick={handleDownloadPdf} disabled={pdfAction !== null}>
             {pdfAction === "download" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />} Uložit PDF

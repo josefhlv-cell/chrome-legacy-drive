@@ -1104,6 +1104,39 @@ export type Database = {
           },
         ]
       }
+      vehicle_flyer_designs: {
+        Row: {
+          created_at: string
+          document: NonNullable<Json>
+          id: string
+          name: string
+          vehicle_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document: NonNullable<Json>
+          id?: string
+          name: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          document?: NonNullable<Json>
+          id?: string
+          name?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_flyer_designs_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vehicle_images: {
         Row: {
           created_at: string

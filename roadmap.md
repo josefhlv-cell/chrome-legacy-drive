@@ -29,3 +29,8 @@
 - [x] Mobile capture/link handoff; desktop sessions/detail/completion/ZIP.
 - [x] Fix main photo, storage URLs and session creation failure.
 - [x] Test rules and authenticated mobile-to-desktop flow (10 unit tests, session failure, upload retry, 19 skips, PC ZIP, completion, saved form and landscape retake).
+# Editable window sale signs
+- [x] Add free-layout A4 editor with movable/resizable text, frames, logos, photos and QR, typography and undo/redo; retain the existing flyer.
+- [x] Automatically persist one admin-only last-edited layout in Lovable Cloud and reuse it with current vehicle placeholders; no template picker required.
+- [x] Verify authenticated editing, geometry, logo upload, undo/redo, autosave/reload and reuse for another vehicle; mobile preview and legacy flyer retained.
+- [x] Verify one-page landscape PDF download and portrait browser-print PDF visually; reject clipped text, tests and build pass. Physical printer and iPhone share sheet remain unverified.

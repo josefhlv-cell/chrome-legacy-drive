@@ -1,0 +1,1 @@
+ALTER POLICY "Admins manage vehicle flyer designs" ON public.vehicle_flyer_designs USING ((SELECT public.has_role((SELECT auth.uid()), 'admin'))) WITH CHECK ((SELECT public.has_role((SELECT auth.uid()), 'admin')));

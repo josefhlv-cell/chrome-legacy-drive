@@ -27,7 +27,7 @@ function ElementContent({ element: e, fields, photo }: { element: FlyerElement; 
   return <div style={style} data-flyer-content>
     {e.kind === "text" && resolveFlyerText(e.text, fields)}
     {e.kind === "image" && (src ? <img crossOrigin="anonymous" src={src} alt={e.label} draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <div style={{ fontSize: 16, textAlign: "center" }}>Bez fotografie</div>)}
-    {e.kind === "qr" && <QRCodeSVG value={resolveFlyerText(e.text || "{{odkaz}}", fields)} size={Math.max(16, Math.min(e.width, e.height) - 2 * e.padding - 2 * e.borderWidth)} style={{ maxWidth: "100%", maxHeight: "100%" }} bgColor="#ffffff" fgColor="#000000" level="M" marginSize={2} />}
+    {e.kind === "qr" && <QRCodeSVG value={fields.odkaz} title={`Detail vozu: ${fields.odkaz}`} size={Math.max(16, Math.min(e.width, e.height) - 2 * e.padding - 2 * e.borderWidth)} style={{ maxWidth: "100%", maxHeight: "100%" }} bgColor="#ffffff" fgColor="#000000" level="M" marginSize={2} />}
   </div>;
 }
 
@@ -242,7 +242,8 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
           {!selected ? <p className="text-sm text-muted-foreground">Vyberte text, rámeček nebo obrázek v náhledu či seznamu.</p> : <>
             {overflowIds.includes(selected.id) && <p className="rounded border border-destructive bg-destructive/10 p-2 text-xs text-destructive">Tento text se nevejde. Zvětšete Šířku nebo Výšku, zmenšete Velikost písma nebo upravte Text prvku. Červené označení po opravě zmizí.</p>}
             <label className="text-xs block">Název prvku<Input aria-label="Název prvku" value={selected.label} maxLength={120} onChange={e => patch({ label: e.target.value })} /></label>
-            {(selected.kind === "text" || selected.kind === "qr") && <label className="text-xs block">{selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"}<Textarea aria-label={selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"} rows={5} value={selected.text} maxLength={12000} onChange={e => patch({ text: e.target.value })} placeholder={selected.kind === "qr" ? "{{odkaz}}" : "Vlastní text nebo {{název}}"} /></label>}
+            {selected.kind === "text" && <label className="text-xs block">Text prvku<Textarea aria-label="Text prvku" rows={5} value={selected.text} maxLength={12000} onChange={e => patch({ text: e.target.value })} placeholder="Vlastní text nebo {{název}}" /></label>}
+            {selected.kind === "qr" && <div className="text-xs rounded border p-2 space-y-2"><p>QR kód vždy otevře tento konkrétní vůz. Odkaz se mění automaticky; rozměry a vzhled zůstávají uložené.</p><a href={fields.odkaz} target="_blank" rel="noopener noreferrer" className="underline break-all" aria-label="Otevřít odkaz QR kódu">{fields.odkaz}</a></div>}
             <div className="grid grid-cols-2 gap-2">{numeric("x", "Pozice X", 0, size.width)}{numeric("y", "Pozice Y", 0, size.height)}{numeric("width", "Šířka", 16, size.width)}{numeric("height", "Výška", 16, size.height)}</div>
             {selected.kind === "text" && <>
               <label className="text-xs block space-y-1">Údaj z aktuálního vozu<Select value={FLYER_FIELDS.find(([key]) => selected.text === `{{${key}}}`)?.[0] ?? "custom"} onValueChange={key => key === "custom" ? patch({ label: "Vlastní text", text: resolveFlyerText(selected.text, fields) }) : patch({ label: FLYER_FIELDS.find(([value]) => value === key)![1], text: `{{${key}}}` })}><SelectTrigger aria-label="Údaj z aktuálního vozu"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="custom">Vlastní pevný text</SelectItem>{FLYER_FIELDS.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></label>

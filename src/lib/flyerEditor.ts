@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { formatPrice, priceWithVatFromNet } from "@/data/vehicles";
 import type { DbVehicle } from "@/hooks/useVehicles";
+import { vehicleQrUrl } from "./vehicleQr";
 
 export const FLYER_FONTS = ["Montserrat", "Playfair Display", "Arial", "Georgia", "Verdana", "Times New Roman", "Courier New"] as const;
 export const flyerElementSchema = z.object({
@@ -46,6 +47,7 @@ export const FLYER_FIELDS = [
 // their geometry and styling, but store the field token rather than car data.
 export function linkFlyerVehicleFields(doc: FlyerDocument): FlyerDocument {
   return { ...doc, elements: doc.elements.map(e => {
+    if (e.kind === "qr") return { ...e, text: "{{odkaz}}" };
     if (e.kind === "text" && ["Výbava / vlastní text", "Výbava", "Výbava podle VIN"].includes(e.label)) return { ...e, label: "Výbava podle VIN", text: "{{výbava}}" };
     if (e.kind !== "text" || /\{\{[^{}]+\}\}/.test(e.text)) return e;
     const field = FLYER_FIELDS.find(([, label]) => label === e.label);
@@ -53,8 +55,8 @@ export function linkFlyerVehicleFields(doc: FlyerDocument): FlyerDocument {
     return { ...e, text: `{{${field[0]}}}` };
   }) };
 }
-export function vehicleFields(v: DbVehicle, siteUrl: string, equipment = ""): Record<string, string> {
-  return { název: v.name || "", rok: String(v.year || ""), nájezd: v.mileage == null ? "" : `${v.mileage.toLocaleString("cs-CZ")} km`, cena: formatPrice(v.price_with_vat), dph: v.show_vat ? `Bez DPH • S DPH ${formatPrice(priceWithVatFromNet(v.price_with_vat))}` : "", motor: v.engine || "", palivo: v.fuel || "", převodovka: v.transmission || "", výkon: v.power || "", barva: v.color || "", vin: v.vin || "", výbava: equipment, popis: v.description || "", odkaz: `${siteUrl.replace(/\/$/, "")}/vozidla/${v.id}` };
+export function vehicleFields(v: DbVehicle, _siteUrl: string, equipment = ""): Record<string, string> {
+  return { název: v.name || "", rok: String(v.year || ""), nájezd: v.mileage == null ? "" : `${v.mileage.toLocaleString("cs-CZ")} km`, cena: formatPrice(v.price_with_vat), dph: v.show_vat ? `Bez DPH • S DPH ${formatPrice(priceWithVatFromNet(v.price_with_vat))}` : "", motor: v.engine || "", palivo: v.fuel || "", převodovka: v.transmission || "", výkon: v.power || "", barva: v.color || "", vin: v.vin || "", výbava: equipment, popis: v.description || "", odkaz: vehicleQrUrl(v.id) };
 }
 export function flyerEquipmentKey(vehicleId: string, vin: string) { return ["flyer-vin-equipment", vehicleId, vin.trim().toUpperCase()] as const; }
 export function flyerEquipmentReady(state: { validVin: boolean; fetching: boolean; failed: boolean; text: string; confirmed: boolean }) {

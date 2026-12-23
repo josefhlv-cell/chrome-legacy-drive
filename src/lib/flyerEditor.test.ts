@@ -2,6 +2,13 @@ import { describe, it, expect } from "vitest";
 import { changeOrientation, constrainElement, initialFlyer, newElement, flyerDocumentSchema, flyerEquipmentKey, flyerEquipmentReady, flyerEquipmentText, resolveFlyerText, vehicleFields, flyerTextOverflows, linkFlyerVehicleFields } from "./flyerEditor";
 import type { DbVehicle } from "@/hooks/useVehicles";
 describe("editable flyer rules", () => {
+  it("repairs saved QR links without changing layout and resolves the current car", () => {
+    const old = newElement("qr", { text: "https://old.example/vozidla/old-car", x: 55, width: 180 });
+    const doc = linkFlyerVehicleFields({ version: 1, orientation: "landscape", elements: [old] });
+    expect(doc.elements[0]).toEqual({ ...old, text: "{{odkaz}}" });
+    for (const id of ["car-a", "car-b"]) expect(resolveFlyerText(doc.elements[0].text, vehicleFields({ id } as DbVehicle, "http://localhost:8080/admin"))).toBe(`https://chrysler-cz.lovable.app/vozidla/${id}`);
+    expect(linkFlyerVehicleFields(doc)).toEqual(doc);
+  });
   it("allows equipment export only after review of a successful current VIN result", () => {
     const ready = { validVin: true, fetching: false, failed: false, text: "DVD", confirmed: true };
     expect(flyerEquipmentReady(ready)).toBe(true);
@@ -42,7 +49,7 @@ describe("editable flyer rules", () => {
     expect(resolveFlyerText(doc.elements[0].text, a)).toBe("Town & Country");
     expect(resolveFlyerText(doc.elements[0].text, b)).toBe("RAM 1500");
     expect(resolveFlyerText(doc.elements[1].text, b).replace(/\s/g, "")).toBe("800000Kč");
-    expect(b.odkaz).toBe("https://example.cz/vozidla/b");
+    expect(b.odkaz).toBe("https://chrysler-cz.lovable.app/vozidla/b");
     expect(doc.elements[0].text).toBe("{{název}}");
   });
   it("detects text clipping in either dimension before printing", () => {

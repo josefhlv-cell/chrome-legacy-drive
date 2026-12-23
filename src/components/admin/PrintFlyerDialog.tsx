@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import logoPardubice from "@/assets/logo-pardubice.webp";
 import { useToast } from "@/hooks/use-toast";
 import FlyerLayoutEditor from "./FlyerLayoutEditor";
+import { vehicleQrUrl } from "@/lib/vehicleQr";
 
 interface Props {
   open: boolean;
@@ -282,7 +283,7 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
   const previewWidth = Math.round(A4_PREVIEW_WIDTH_PX * previewScale);
   const previewHeight = Math.round(A4_PREVIEW_HEIGHT_PX * previewScale);
 
-  const qrUrl = vehicle ? `${siteUrl}/vozidla/${vehicle.id}` : "";
+  const qrUrl = vehicle ? vehicleQrUrl(vehicle.id) : "";
 
   useEffect(() => {
     if (!open) return;

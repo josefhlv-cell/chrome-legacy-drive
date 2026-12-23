@@ -12,6 +12,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { QRCodeSVG } from "qrcode.react";
+import { vehicleQrUrl } from "@/lib/vehicleQr";
 import { useAuth } from "@/hooks/useAuth";
 import { useVehicles, useCreateVehicle, useUpdateVehicle, useDeleteVehicle, type DbVehicle } from "@/hooks/useVehicles";
 import { formatPrice, statusLabels } from "@/data/vehicles";
@@ -1222,8 +1223,8 @@ const VehiclesTab = () => {
 
                 {qrVehicleId === vehicle.id && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-3 p-4 bg-foreground rounded-lg flex flex-col items-center gap-2">
-                    <QRCodeSVG id={`qr-${vehicle.id}`} value={`${SITE_URL}/vozidla/${vehicle.id}`} size={200} bgColor="#ffffff" fgColor="#000000" level="H" includeMargin />
-                    <p className="text-xs text-background/60">{SITE_URL}/vozidla/{vehicle.id}</p>
+                    <QRCodeSVG id={`qr-${vehicle.id}`} value={vehicleQrUrl(vehicle.id)} size={200} bgColor="#ffffff" fgColor="#000000" level="H" includeMargin />
+                    <p className="text-xs text-background/60">{vehicleQrUrl(vehicle.id)}</p>
                     <div className="flex gap-2">
                       <button onClick={() => downloadQR(vehicle.id, vehicle.name)} className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-md flex items-center gap-1.5"><Download className="w-3 h-3" /> PNG</button>
                       <button onClick={() => setQrVehicleId(null)} className="text-xs text-background/60 hover:text-background px-3 py-1.5">Zavřít</button>

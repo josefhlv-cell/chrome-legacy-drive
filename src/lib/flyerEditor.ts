@@ -42,6 +42,16 @@ export function changeOrientation(doc: FlyerDocument, orientation: FlyerDocument
 export const FLYER_FIELDS = [
   ["název", "Název vozu"], ["rok", "Rok"], ["nájezd", "Nájezd"], ["cena", "Cena"], ["dph", "Řádek DPH"], ["motor", "Motor"], ["palivo", "Palivo"], ["převodovka", "Převodovka"], ["výkon", "Výkon"], ["barva", "Barva"], ["vin", "VIN"], ["popis", "Popis"], ["odkaz", "Odkaz na vůz"],
 ] as const;
+// Older layouts may contain literal values in named vehicle fields. Preserve
+// their geometry and styling, but store the field token rather than car data.
+export function linkFlyerVehicleFields(doc: FlyerDocument): FlyerDocument {
+  return { ...doc, elements: doc.elements.map(e => {
+    if (e.kind !== "text" || /\{\{[^{}]+\}\}/.test(e.text)) return e;
+    const field = FLYER_FIELDS.find(([, label]) => label === e.label);
+    if (!field) return e;
+    return { ...e, text: `{{${field[0]}}}` };
+  }) };
+}
 export function vehicleFields(v: DbVehicle, siteUrl: string): Record<string, string> {
   return { název: v.name || "", rok: String(v.year || ""), nájezd: v.mileage == null ? "" : `${v.mileage.toLocaleString("cs-CZ")} km`, cena: formatPrice(v.price_with_vat), dph: v.show_vat ? `Bez DPH • S DPH ${formatPrice(priceWithVatFromNet(v.price_with_vat))}` : "", motor: v.engine || "", palivo: v.fuel || "", převodovka: v.transmission || "", výkon: v.power || "", barva: v.color || "", vin: v.vin || "", popis: v.description || "", odkaz: `${siteUrl.replace(/\/$/, "")}/vozidla/${v.id}` };
 }

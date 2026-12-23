@@ -1,7 +1,27 @@
 import { describe, it, expect } from "vitest";
-import { changeOrientation, constrainElement, initialFlyer, newElement, flyerDocumentSchema, resolveFlyerText, vehicleFields, flyerTextOverflows } from "./flyerEditor";
+import { changeOrientation, constrainElement, initialFlyer, newElement, flyerDocumentSchema, resolveFlyerText, vehicleFields, flyerTextOverflows, linkFlyerVehicleFields } from "./flyerEditor";
 import type { DbVehicle } from "@/hooks/useVehicles";
 describe("editable flyer rules", () => {
+  it("repairs literal named vehicle fields without changing layout or custom copy", () => {
+    const title = newElement("text", { label: "Název vozu", text: "Staré auto", width: 600, fontSize: 32 });
+    const custom = newElement("text", { label: "Vlastní nadpis", text: "Zavolejte nám" });
+    const linked = newElement("text", { label: "Cena", text: "Cena: {{cena}}" });
+    const result = linkFlyerVehicleFields({ version: 1, orientation: "landscape", elements: [title, custom, linked] });
+    expect(result.elements[0]).toEqual({ ...title, text: "{{název}}" });
+    expect(result.elements[1]).toEqual(custom);
+    expect(result.elements[2]).toEqual(linked);
+    expect(linkFlyerVehicleFields(result)).toEqual(result);
+  });
+  it("resolves every linked field independently for two cars while keeping one layout", () => {
+    const doc = linkFlyerVehicleFields({ version: 1, orientation: "landscape", elements: [newElement("text", { label: "Název vozu", text: "Staré auto" }), newElement("text", { label: "Cena", text: "999 Kč" })] });
+    const a = vehicleFields({ id: "a", name: "Town & Country", price_with_vat: 300000, show_vat: false } as DbVehicle, "https://example.cz");
+    const b = vehicleFields({ id: "b", name: "RAM 1500", price_with_vat: 800000, show_vat: false } as DbVehicle, "https://example.cz");
+    expect(resolveFlyerText(doc.elements[0].text, a)).toBe("Town & Country");
+    expect(resolveFlyerText(doc.elements[0].text, b)).toBe("RAM 1500");
+    expect(resolveFlyerText(doc.elements[1].text, b).replace(/\s/g, "")).toBe("800000Kč");
+    expect(b.odkaz).toBe("https://example.cz/vozidla/b");
+    expect(doc.elements[0].text).toBe("{{název}}");
+  });
   it("detects text clipping in either dimension before printing", () => {
     expect(flyerTextOverflows({ scrollHeight: 102, clientHeight: 100, scrollWidth: 300, clientWidth: 300 })).toBe(true);
     expect(flyerTextOverflows({ scrollHeight: 100, clientHeight: 100, scrollWidth: 302, clientWidth: 300 })).toBe(true);

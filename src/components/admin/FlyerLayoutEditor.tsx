@@ -15,7 +15,7 @@ import type { Json } from "@/integrations/supabase/types";
 import type { DbVehicle } from "@/hooks/useVehicles";
 import { useToast } from "@/hooks/use-toast";
 import logo from "@/assets/logo-pardubice.webp";
-import { changeOrientation, constrainElement, FLYER_FIELDS, FLYER_FONTS, flyerDocumentSchema, flyerTextOverflows, initialFlyer, newElement, pageSize, resolveFlyerText, vehicleFields, type FlyerDocument, type FlyerElement } from "@/lib/flyerEditor";
+import { changeOrientation, constrainElement, FLYER_FIELDS, FLYER_FONTS, flyerDocumentSchema, flyerTextOverflows, initialFlyer, linkFlyerVehicleFields, newElement, pageSize, resolveFlyerText, vehicleFields, type FlyerDocument, type FlyerElement } from "@/lib/flyerEditor";
 
 const LAST_DESIGN_ID = "00000000-0000-4000-8000-000000000001";
 const queryKey = ["last-vehicle-flyer-layout"];
@@ -52,14 +52,15 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
   } });
   useEffect(() => {
     if (initialized || saved.isPending || saved.isError) return;
-    const value = saved.data ?? initialFlyer(logo);
-    setDoc(value); setSavedSignature(JSON.stringify(value)); setInitialized(true);
+    const original = saved.data ?? initialFlyer(logo);
+    const value = linkFlyerVehicleFields(original);
+    setDoc(value); setSavedSignature(JSON.stringify(original)); setInitialized(true);
   }, [saved.data, saved.isPending, saved.isError, initialized]);
   const save = useMutation({ mutationFn: async (value: FlyerDocument) => {
-    const checked = flyerDocumentSchema.parse(value);
+    const checked = flyerDocumentSchema.parse(linkFlyerVehicleFields(value));
     const { error } = await supabase.from("vehicle_flyer_designs").upsert({ id: LAST_DESIGN_ID, name: "Poslední upravená cedule", vehicle_id: null, document: checked as unknown as Json });
     if (error) throw error;
-    return value;
+    return checked;
   }, onSuccess: value => { setSavedSignature(JSON.stringify(value)); qc.setQueryData(queryKey, value); }, onError: () => toast({ title: "Ceduli se nepodařilo uložit", description: "Změny zůstávají v editoru. Zkuste Uložit vzhled znovu.", variant: "destructive" }) });
   const { mutate: autoSave, isPending: saving, isError: saveFailed } = save;
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
     update(); const observer = new ResizeObserver(update); if (shell.current) observer.observe(shell.current);
     return () => observer.disconnect();
   }, [size.width, initialized]);
-  const commit = (value: FlyerDocument) => { setHistory(h => [...h.slice(-49), doc]); setFuture([]); setDoc(value); };
+  const commit = (value: FlyerDocument) => { setHistory(h => [...h.slice(-49), doc]); setFuture([]); setDoc(linkFlyerVehicleFields(value)); };
   const patch = (changes: Partial<FlyerElement>) => {
     if (!selected) return;
     commit({ ...doc, elements: doc.elements.map(e => e.id === selected.id ? constrainElement({ ...e, ...changes }, doc.orientation) : e) });
@@ -180,7 +181,7 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
   const numeric = (key: "x" | "y" | "width" | "height" | "fontSize" | "borderWidth" | "radius" | "padding", name: string, min = 0, max = 2000) => <label className="space-y-1 text-xs">{name}<Input aria-label={name} type="number" min={min} max={max} value={Math.round(selected?.[key] ?? 0)} onChange={e => { const n = e.currentTarget.valueAsNumber; if (Number.isFinite(n)) patch({ [key]: Math.max(min, Math.min(max, n)) }); }} /></label>;
 
   return <Dialog open={open} onOpenChange={next => { void close(next); }}><DialogContent className="max-w-[1500px] w-[96vw] max-h-[96dvh] overflow-y-auto">
-    <DialogHeader><DialogTitle className="flex items-center gap-2"><Layers className="w-5 h-5" />Editor prodejní cedule</DialogTitle><DialogDescription>{vehicle.name} • A4 • Poslední upravený vzhled se automaticky ukládá pro další vozy.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle className="flex items-center gap-2"><Layers className="w-5 h-5" />Editor prodejní cedule</DialogTitle><DialogDescription>{vehicle.name} • A4 • Ukládá se vzhled. Propojené údaje, fotografie a QR odkaz vždy patří tomuto vozu.</DialogDescription></DialogHeader>
     {saved.isError ? <div className="p-6 space-y-3"><p>Uloženou ceduli se nepodařilo načíst. Zkuste to znovu, aby se nepřepsal váš návrh.</p><Button onClick={() => saved.refetch()}>Načíst znovu</Button></div> : !initialized ? <p>Načítám poslední ceduli…</p> : <>
       <div className="flex flex-wrap items-center gap-2 border-b pb-3">
         <Button size="sm" onClick={() => add("text")}>+ Text</Button><Button size="sm" variant="outline" onClick={() => add("frame")}>+ Rámeček</Button><Button size="sm" variant="outline" onClick={() => add("image", { src: logo, label: "Logo", width: 160, height: 120 })}>+ Logo</Button><Button size="sm" variant="outline" onClick={() => add("image", { src: "{{fotografie}}", label: "Fotografie vozu", width: 360, height: 240 })}>+ Fotografie vozu</Button><Button size="sm" variant="outline" onClick={() => add("qr", { width: 160, height: 160 })}>+ QR kód</Button>
@@ -218,6 +219,9 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
             {(selected.kind === "text" || selected.kind === "qr") && <label className="text-xs block">{selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"}<Textarea aria-label={selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"} rows={5} value={selected.text} maxLength={12000} onChange={e => patch({ text: e.target.value })} placeholder={selected.kind === "qr" ? "{{odkaz}}" : "Vlastní text nebo {{název}}"} /></label>}
             <div className="grid grid-cols-2 gap-2">{numeric("x", "Pozice X", 0, size.width)}{numeric("y", "Pozice Y", 0, size.height)}{numeric("width", "Šířka", 16, size.width)}{numeric("height", "Výška", 16, size.height)}</div>
             {selected.kind === "text" && <>
+              <label className="text-xs block space-y-1">Údaj z aktuálního vozu<Select value={FLYER_FIELDS.find(([key]) => selected.text === `{{${key}}}`)?.[0] ?? "custom"} onValueChange={key => key === "custom" ? patch({ label: "Vlastní text", text: resolveFlyerText(selected.text, fields) }) : patch({ label: FLYER_FIELDS.find(([value]) => value === key)![1], text: `{{${key}}}` })}><SelectTrigger aria-label="Údaj z aktuálního vozu"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="custom">Vlastní pevný text</SelectItem>{FLYER_FIELDS.map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></label>
+              <p className="text-xs text-muted-foreground">Pro údaje auta vyberte propojené pole, nepište je napevno. Rozměry a písmo zůstanou zachované. Vlastní pevný text se mezi vozy nemění.</p>
+              <p className="text-xs rounded border p-2" data-testid="flyer-resolved-text">Aktuálně na ceduli: {resolveFlyerText(selected.text, fields)}</p>
               <Select value={selected.fontFamily} onValueChange={v => patch({ fontFamily: v as FlyerElement["fontFamily"] })}><SelectTrigger aria-label="Typ písma"><SelectValue /></SelectTrigger><SelectContent>{FLYER_FONTS.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent></Select>
               {numeric("fontSize", "Velikost písma", 6, 160)}
               <div className="flex gap-1"><Button size="sm" variant={selected.bold ? "default" : "outline"} onClick={() => patch({ bold: !selected.bold })}>Tučné</Button><Button size="sm" variant={selected.italic ? "default" : "outline"} onClick={() => patch({ italic: !selected.italic })}>Kurzíva</Button></div>

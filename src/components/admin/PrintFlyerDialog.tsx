@@ -353,6 +353,8 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
   // Fetch all photos for picker + set main
   useEffect(() => {
     if (!vehicle || !open) { setAllPhotos([]); setHeroPhoto(""); return; }
+    let cancelled = false;
+    setAllPhotos([]); setHeroPhoto(vehicle.image_url || "");
     (async () => {
       const { data: imgs } = await supabase
         .from("vehicle_images")
@@ -361,6 +363,7 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
         .order("is_main", { ascending: false })
         .order("sort_order", { ascending: true })
         .order("id", { ascending: true });
+      if (cancelled) return;
       const list = (imgs || []).map((i) => ({ url: i.image_url, isMain: i.is_main }));
       setAllPhotos(list);
       const main = list.find((i) => i.isMain)?.url || list[0]?.url || vehicle.image_url || "";
@@ -368,6 +371,7 @@ const PrintFlyerDialog = ({ open, onOpenChange, vehicle, siteUrl }: Props) => {
       setPhotoMode("main");
       setBgRemoved(false);
     })();
+    return () => { cancelled = true; };
   }, [vehicle, open]);
 
   const processHeroPhoto = async (showSuccessToast = true) => {

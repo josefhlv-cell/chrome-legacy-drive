@@ -100,19 +100,32 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
       if (selected?.kind === "image") patch({ src }); else add("image", { src, label: "Vlastní logo / obrázek", width: 160, height: 120 });
     } catch (error) { toast({ title: "Obrázek se nepodařilo načíst", description: error instanceof Error ? error.message : "Zkuste jiný soubor.", variant: "destructive" }); }
   };
+  const measureOverflow = () => {
+    const nodes = Array.from(pageRef.current?.querySelectorAll<HTMLElement>("[data-flyer-element]") ?? []);
+    return nodes.flatMap(node => {
+      const content = node.querySelector<HTMLElement>("[data-flyer-content]");
+      return doc.elements.find(e => e.id === node.dataset.elementId)?.kind === "text" && content && flyerTextOverflows(content) ? [node.dataset.elementId!] : [];
+    });
+  };
+  const overflowLabel = (e: FlyerElement) => `${e.label}: „${resolveFlyerText(e.text, fields).replace(/\s+/g, " ").trim().slice(0, 80)}“`;
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const nodes = Array.from(pageRef.current?.querySelectorAll<HTMLElement>("[data-flyer-element]") ?? []);
-      setOverflowIds(nodes.flatMap(node => {
-        const content = node.querySelector<HTMLElement>("[data-flyer-content]");
-        return content && flyerTextOverflows(content) ? [node.dataset.elementId!] : [];
-      }));
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [doc, vehicle]);
+    let cancelled = false;
+    const update = () => { if (!cancelled) setOverflowIds(measureOverflow()); };
+    update();
+    // Recheck real text metrics once web fonts are ready, not after an arbitrary delay.
+    void document.fonts.ready.then(update);
+    const observer = new ResizeObserver(update);
+    pageRef.current?.querySelectorAll<HTMLElement>("[data-flyer-content]").forEach(node => observer.observe(node));
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [doc, vehicle, initialized]);
   const copyForExport = () => {
     if (!pageRef.current) throw new Error("Cedule není připravena.");
-    if (overflowIds.length) throw new Error("Text se nevejde do rámečku. Zvětšete označené prvky nebo zmenšete písmo.");
+    const currentOverflow = measureOverflow();
+    setOverflowIds(currentOverflow);
+    if (currentOverflow.length) {
+      setSelectedId(currentOverflow[0]);
+      throw new Error(`Text se nevejde: ${doc.elements.filter(e => currentOverflow.includes(e.id)).map(overflowLabel).join("; ")}. Klikněte na červeně označený prvek a zvětšete rámeček nebo zmenšete písmo.`);
+    }
     const clone = pageRef.current.cloneNode(true) as HTMLDivElement;
     clone.querySelectorAll("[data-editor-only]").forEach(n => n.remove());
     clone.querySelectorAll<HTMLElement>("[data-flyer-element]").forEach(n => { n.style.outline = "none"; });
@@ -175,27 +188,32 @@ export default function FlyerLayoutEditor({ open, onOpenChange, onLegacy, vehicl
         <Button size="sm" variant="ghost" aria-label="Znovu" disabled={!future.length} onClick={() => { setHistory(h => [...h, doc]); setDoc(future[0]); setFuture(f => f.slice(1)); }}><Redo2 className="w-4 h-4" /></Button>
         <span role="status" className="text-xs text-muted-foreground ml-auto">{save.isPending ? "Ukládám vzhled…" : save.isError ? "Uložení selhalo" : dirty ? "Neuložené změny" : "Vzhled uložen"}</span>
       </div>
+      {overflowIds.length > 0 && <div role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3 space-y-2">
+        <p className="text-sm font-semibold text-destructive">Text se nevejde do rámečku ({overflowIds.length}). Tisk a PDF čekají na opravu.</p>
+        <p className="text-xs">Červeně jsou označené problémové rámečky i položky seznamu. Kliknutím níže otevřete jejich vlastnosti; zvětšete výšku nebo šířku, zmenšete písmo nebo zkraťte text.</p>
+        <div className="flex flex-wrap gap-2">{doc.elements.filter(e => overflowIds.includes(e.id)).map(e => <Button key={e.id} size="sm" variant="outline" className="h-auto whitespace-normal text-left border-destructive text-destructive" onClick={() => setSelectedId(e.id)}>Opravit {overflowLabel(e)}</Button>)}</div>
+      </div>}
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)_260px]">
         <aside className="space-y-4 min-w-0">
           <label className="text-xs block space-y-1">Formát papíru<Select value={doc.orientation} onValueChange={v => commit(changeOrientation(doc, v as FlyerDocument["orientation"]))}><SelectTrigger aria-label="Formát papíru"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="landscape">A4 na šířku</SelectItem><SelectItem value="portrait">A4 na výšku</SelectItem></SelectContent></Select></label>
-          <div><h3 className="text-sm font-semibold mb-2">Prvky cedule</h3><p className="text-xs text-muted-foreground mb-2">Klikněte na prvek. Přetažením jej posunete, rohy změníte velikost.</p><div className="max-h-72 overflow-y-auto space-y-1">{[...doc.elements].reverse().map(e => <button key={e.id} className={`w-full text-left text-sm rounded border px-3 py-2 ${selectedId === e.id ? "border-primary bg-primary/10" : "border-border"}`} onClick={() => setSelectedId(e.id)}>{e.label}</button>)}</div></div>
+          <div><h3 className="text-sm font-semibold mb-2">Prvky cedule</h3><p className="text-xs text-muted-foreground mb-2">Klikněte na prvek. Přetažením jej posunete, rohy změníte velikost.</p><div className="max-h-72 overflow-y-auto space-y-1">{[...doc.elements].reverse().map(e => <button key={e.id} className={`w-full text-left text-sm rounded border px-3 py-2 ${overflowIds.includes(e.id) ? "border-destructive bg-destructive/10 text-destructive" : selectedId === e.id ? "border-primary bg-primary/10" : "border-border"}`} onClick={() => setSelectedId(e.id)}>{e.label}{overflowIds.includes(e.id) && <span className="block text-xs">⚠ Text se nevejde</span>}</button>)}</div></div>
           <div><h3 className="text-sm font-semibold mb-2">Údaje aktuálního vozu</h3><p className="text-xs text-muted-foreground mb-2">Vložte propojené pole do vybraného textu. U dalšího vozu se údaj změní automaticky.</p><div className="flex flex-wrap gap-1">{FLYER_FIELDS.map(([key, label]) => <Button key={key} variant="outline" size="sm" className="h-7 text-xs" onClick={() => selected?.kind === "text" ? patch({ text: selected.text + `{{${key}}}` }) : add("text", { label, text: `{{${key}}}` })}>{label}</Button>)}</div></div>
           <Button variant="ghost" className="text-xs" onClick={() => { if (window.confirm("Nahradit vlastní rozložení výchozí cedulí? Změnu lze vrátit tlačítkem Zpět.")) { commit(initialFlyer(logo)); setSelectedId(null); } }}>Obnovit výchozí rozložení</Button>
         </aside>
         <div ref={shell} className="min-w-0 rounded-lg border bg-muted/40 p-3 overflow-hidden">
           <div className="mx-auto" style={{ width: size.width * scale, height: size.height * scale }}>
             <div ref={pageRef} data-flyer-page data-testid="flyer-page" style={{ position: "relative", width: size.width, height: size.height, transform: `scale(${scale})`, transformOrigin: "top left", background: "#ffffff", color: "#102038" }}>
-              {doc.elements.map(e => <Rnd key={e.id} scale={scale} bounds="parent" size={{ width: e.width, height: e.height }} position={{ x: e.x, y: e.y }} minWidth={16} minHeight={16} enableResizing={selectedId === e.id} onMouseDown={() => setSelectedId(e.id)} onTouchStart={() => setSelectedId(e.id)} onDragStop={(_, d) => { setSelectedId(e.id); commit({ ...doc, elements: doc.elements.map(v => v.id === e.id ? constrainElement({ ...v, x: d.x, y: d.y }, doc.orientation) : v) }); }} onResizeStop={(_, __, ref, ___, position) => commit({ ...doc, elements: doc.elements.map(v => v.id === e.id ? constrainElement({ ...v, width: ref.offsetWidth, height: ref.offsetHeight, ...position }, doc.orientation) : v) })} style={{ outline: selectedId === e.id ? "2px dashed #3b82f6" : "none" }} data-flyer-element data-element-id={e.id} data-testid={`flyer-element-${e.id}`}>
+              {doc.elements.map(e => <Rnd key={e.id} scale={scale} bounds="parent" size={{ width: e.width, height: e.height }} position={{ x: e.x, y: e.y }} minWidth={16} minHeight={16} enableResizing={selectedId === e.id} onMouseDown={() => setSelectedId(e.id)} onTouchStart={() => setSelectedId(e.id)} onDragStop={(_, d) => { setSelectedId(e.id); commit({ ...doc, elements: doc.elements.map(v => v.id === e.id ? constrainElement({ ...v, x: d.x, y: d.y }, doc.orientation) : v) }); }} onResizeStop={(_, __, ref, ___, position) => commit({ ...doc, elements: doc.elements.map(v => v.id === e.id ? constrainElement({ ...v, width: ref.offsetWidth, height: ref.offsetHeight, ...position }, doc.orientation) : v) })} style={{ outline: overflowIds.includes(e.id) ? "3px solid hsl(var(--destructive))" : selectedId === e.id ? "2px dashed #3b82f6" : "none", outlineOffset: 2 }} data-flyer-element data-element-id={e.id} data-overflow={overflowIds.includes(e.id)} data-testid={`flyer-element-${e.id}`}>
                 <ElementContent element={e} fields={fields} photo={photo} />
               </Rnd>)}
             </div>
           </div>
-          {overflowIds.length > 0 && <p role="alert" className="text-xs text-destructive mt-3">Text se nevejde: {doc.elements.filter(e => overflowIds.includes(e.id)).map(e => e.label).join(", ")}. Zvětšete rámeček nebo zmenšete písmo před tiskem.</p>}
           <p className="text-xs text-muted-foreground mt-3">Náhled {size.mmWidth} × {size.mmHeight} mm. Překryvy jsou dovolené; text musí vejít do svého rámečku.</p>
         </div>
         <aside className="space-y-3 min-w-0">
           <h3 className="text-sm font-semibold">Vlastnosti prvku</h3>
           {!selected ? <p className="text-sm text-muted-foreground">Vyberte text, rámeček nebo obrázek v náhledu či seznamu.</p> : <>
+            {overflowIds.includes(selected.id) && <p className="rounded border border-destructive bg-destructive/10 p-2 text-xs text-destructive">Tento text se nevejde. Zvětšete Šířku nebo Výšku, zmenšete Velikost písma nebo upravte Text prvku. Červené označení po opravě zmizí.</p>}
             <label className="text-xs block">Název prvku<Input aria-label="Název prvku" value={selected.label} maxLength={120} onChange={e => patch({ label: e.target.value })} /></label>
             {(selected.kind === "text" || selected.kind === "qr") && <label className="text-xs block">{selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"}<Textarea aria-label={selected.kind === "qr" ? "Obsah QR kódu" : "Text prvku"} rows={5} value={selected.text} maxLength={12000} onChange={e => patch({ text: e.target.value })} placeholder={selected.kind === "qr" ? "{{odkaz}}" : "Vlastní text nebo {{název}}"} /></label>}
             <div className="grid grid-cols-2 gap-2">{numeric("x", "Pozice X", 0, size.width)}{numeric("y", "Pozice Y", 0, size.height)}{numeric("width", "Šířka", 16, size.width)}{numeric("height", "Výška", 16, size.height)}</div>

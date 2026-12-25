@@ -35,13 +35,14 @@ describe("decorative background playback", () => {
     expect(video.getAttribute("poster")).toBe("/lights-off.webp");
   });
   it("preloads a closed menu without playing, then skips the idle opening", () => {
-    const view = render(<AnimatedBackground src="/clip.mp4" active={false} startTime={0.5} testId="video" />);
+    const view = render(<AnimatedBackground src="/clip.mp4" active={false} startTime={0.7} playbackRate={3} testId="video" />);
     const video = screen.getByTestId("video") as HTMLVideoElement;
     expect(video.preload).toBe("auto");
     expect(video.play).not.toHaveBeenCalled();
     Object.defineProperty(video, "readyState", { value: 2 });
-    view.rerender(<AnimatedBackground src="/clip.mp4" active startTime={0.5} testId="video" />);
-    expect(video.currentTime).toBe(0.5);
+    view.rerender(<AnimatedBackground src="/clip.mp4" active startTime={0.7} playbackRate={3} testId="video" />);
+    expect(video.currentTime).toBe(0.7);
+    expect(video.playbackRate).toBe(3);
     expect(video.play).toHaveBeenCalled();
   });
   it("restarts a completed background on every restored visit for the same user", () => {

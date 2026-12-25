@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, act } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnimatedBackground from "./AnimatedBackground";
 
@@ -43,5 +43,14 @@ describe("decorative background playback", () => {
     view.rerender(<AnimatedBackground src="/clip.mp4" active startTime={0.5} testId="video" />);
     expect(video.currentTime).toBe(0.5);
     expect(video.play).toHaveBeenCalled();
+  });
+  it("restarts a completed background on every restored visit for the same user", () => {
+    render(<AnimatedBackground src="/clip.mp4" startTime={0.5} testId="video" />);
+    const video = screen.getByTestId("video") as HTMLVideoElement;
+    for (let visit = 0; visit < 3; visit++) {
+      video.currentTime = 6;
+      act(() => { window.dispatchEvent(new Event("pageshow")); });
+      expect(video.currentTime).toBe(0.5);
+    }
   });
 });

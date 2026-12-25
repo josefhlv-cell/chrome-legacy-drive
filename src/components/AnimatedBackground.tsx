@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-/** Decorative, one-shot playback: leave lights on instead of restarting them. */
+/** Play once per opening/return; keep lights on until the next visit. */
 export default function AnimatedBackground({ src, className, testId, playbackRate = 1, poster, active = true, startTime = 0 }: {
   src: string; className?: string; testId: string; playbackRate?: number; poster?: string; active?: boolean; startTime?: number;
 }) {
@@ -30,11 +30,23 @@ export default function AnimatedBackground({ src, className, testId, playbackRat
       if (!active || !visible || document.hidden) video.pause();
       else if (!video.ended) video.play().catch(() => { if (!disposed) setReady(false); });
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+    const restart = () => {
+      if (!active) return;
+      setReady(false);
+      reset();
+      sync();
+    };
+    const onVisibility = () => { if (document.hidden) video.pause(); else restart(); };
+    const observer = new IntersectionObserver(([entry]) => {
+      const returning = !visible && entry.isIntersecting;
+      visible = entry.isIntersecting;
+      if (returning) restart(); else sync();
+    });
     observer.observe(video);
-    document.addEventListener("visibilitychange", sync);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pageshow", restart);
     sync();
-    return () => { disposed = true; observer.disconnect(); video.removeEventListener("loadedmetadata", reset); document.removeEventListener("visibilitychange", sync); video.pause(); };
+    return () => { disposed = true; observer.disconnect(); video.removeEventListener("loadedmetadata", reset); document.removeEventListener("visibilitychange", onVisibility); window.removeEventListener("pageshow", restart); video.pause(); };
   }, [allowed, playbackRate, active, startTime]);
   if (!allowed) return null;
   return <video ref={ref} src={src} poster={poster} muted playsInline preload="auto"

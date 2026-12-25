@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Decorative, one-shot playback: leave lights on instead of restarting them. */
-export default function AnimatedBackground({ src, className, testId }: {
-  src: string; className?: string; testId: string;
+export default function AnimatedBackground({ src, className, testId, playbackRate = 1, poster }: {
+  src: string; className?: string; testId: string; playbackRate?: number; poster?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [allowed, setAllowed] = useState(false);
@@ -19,6 +19,7 @@ export default function AnimatedBackground({ src, className, testId }: {
   useEffect(() => {
     const video = ref.current;
     if (!allowed || !video) return;
+    video.playbackRate = playbackRate;
     let visible = true;
     let disposed = false;
     const sync = () => {
@@ -29,9 +30,9 @@ export default function AnimatedBackground({ src, className, testId }: {
     observer.observe(video);
     document.addEventListener("visibilitychange", sync);
     return () => { disposed = true; observer.disconnect(); document.removeEventListener("visibilitychange", sync); video.pause(); };
-  }, [allowed]);
+  }, [allowed, playbackRate]);
   if (!allowed) return null;
-  return <video ref={ref} src={src} muted playsInline autoPlay preload="none"
+  return <video ref={ref} src={src} poster={poster} muted playsInline autoPlay preload="none"
     aria-hidden="true" tabIndex={-1} data-testid={testId}
     className={`absolute inset-0 w-full h-full object-cover pointer-events-none ${className ?? ""}`}
     style={{ opacity: ready ? 1 : 0 }}

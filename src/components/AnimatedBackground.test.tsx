@@ -27,4 +27,10 @@ describe("decorative background playback", () => {
     expect(video.playsInline).toBe(true);
     expect(video.loop).toBe(false);
   });
+  it("applies faster playback and the unlit poster before playback", () => {
+    render(<AnimatedBackground src="/clip.mp4" poster="/lights-off.webp" playbackRate={1.3} testId="video" />);
+    const video = screen.getByTestId("video") as HTMLVideoElement;
+    expect(video.playbackRate).toBe(1.3);
+    expect(video.getAttribute("poster")).toBe("/lights-off.webp");
+  });
 });

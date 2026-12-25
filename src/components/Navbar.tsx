@@ -4,6 +4,7 @@ import { Menu, X, Play } from "lucide-react";
 import logoPardubice from "@/assets/logo-pardubice.webp";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import menuLights from "@/assets/menu-lights.mp4.asset.json";
+import menuLightsOff from "@/assets/menu-lights-off.webp.asset.json";
 
 // Pending-replay flag is read by IntroAnimation when it mounts on the homepage.
 const REPLAY_FLAG = "intro:replay-pending";
@@ -109,7 +110,7 @@ const Navbar = () => {
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
           style={{
-            backgroundImage: `url(/menu-bg.webp)`,
+            backgroundImage: `url(${menuLightsOff.url})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center 40%',
             opacity: 0.16,
@@ -118,7 +119,7 @@ const Navbar = () => {
             WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 75%, transparent 100%)',
           }}
         >
-          {mobileOpen && <AnimatedBackground src={menuLights.url} testId="menu-background-video" className="object-[center_40%]" />}
+          {mobileOpen && <AnimatedBackground src={menuLights.url} poster={menuLightsOff.url} playbackRate={1.3} testId="menu-background-video" className="object-[center_40%]" />}
         </div>
 
         <div className="container mx-auto px-4 py-4 flex flex-col gap-4 relative z-10">

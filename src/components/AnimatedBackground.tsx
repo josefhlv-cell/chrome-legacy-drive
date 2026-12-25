@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Decorative, one-shot playback: leave lights on instead of restarting them. */
-export default function AnimatedBackground({ src, className, testId, playbackRate = 1, poster }: {
-  src: string; className?: string; testId: string; playbackRate?: number; poster?: string;
+export default function AnimatedBackground({ src, className, testId, playbackRate = 1, poster, active = true, startTime = 0 }: {
+  src: string; className?: string; testId: string; playbackRate?: number; poster?: string; active?: boolean; startTime?: number;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [allowed, setAllowed] = useState(false);
@@ -20,21 +20,26 @@ export default function AnimatedBackground({ src, className, testId, playbackRat
     const video = ref.current;
     if (!allowed || !video) return;
     video.playbackRate = playbackRate;
+    setReady(false);
+    const reset = () => { video.currentTime = startTime; };
+    if (video.readyState >= 1) reset();
+    else video.addEventListener("loadedmetadata", reset, { once: true });
     let visible = true;
     let disposed = false;
     const sync = () => {
-      if (!visible || document.hidden) video.pause();
+      if (!active || !visible || document.hidden) video.pause();
       else if (!video.ended) video.play().catch(() => { if (!disposed) setReady(false); });
     };
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
     observer.observe(video);
     document.addEventListener("visibilitychange", sync);
-    return () => { disposed = true; observer.disconnect(); document.removeEventListener("visibilitychange", sync); video.pause(); };
-  }, [allowed, playbackRate]);
+    sync();
+    return () => { disposed = true; observer.disconnect(); video.removeEventListener("loadedmetadata", reset); document.removeEventListener("visibilitychange", sync); video.pause(); };
+  }, [allowed, playbackRate, active, startTime]);
   if (!allowed) return null;
-  return <video ref={ref} src={src} poster={poster} muted playsInline autoPlay preload="none"
+  return <video ref={ref} src={src} poster={poster} muted playsInline preload="auto"
     aria-hidden="true" tabIndex={-1} data-testid={testId}
     className={`absolute inset-0 w-full h-full object-cover pointer-events-none ${className ?? ""}`}
-    style={{ opacity: ready ? 1 : 0 }}
-    onPlaying={() => setReady(true)} onError={() => setReady(false)} />;
+    style={{ opacity: ready && active ? 1 : 0 }}
+    onPlaying={() => setReady(active)} onError={() => setReady(false)} />;
 }

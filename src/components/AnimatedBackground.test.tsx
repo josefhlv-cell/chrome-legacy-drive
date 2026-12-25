@@ -8,6 +8,7 @@ describe("decorative background playback", () => {
       observe() {} disconnect() {}
     });
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   });
   afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
   it("does not load animation when reduced motion is requested", () => {
@@ -32,5 +33,15 @@ describe("decorative background playback", () => {
     const video = screen.getByTestId("video") as HTMLVideoElement;
     expect(video.playbackRate).toBe(1.3);
     expect(video.getAttribute("poster")).toBe("/lights-off.webp");
+  });
+  it("preloads a closed menu without playing, then skips the idle opening", () => {
+    const view = render(<AnimatedBackground src="/clip.mp4" active={false} startTime={0.5} testId="video" />);
+    const video = screen.getByTestId("video") as HTMLVideoElement;
+    expect(video.preload).toBe("auto");
+    expect(video.play).not.toHaveBeenCalled();
+    Object.defineProperty(video, "readyState", { value: 2 });
+    view.rerender(<AnimatedBackground src="/clip.mp4" active startTime={0.5} testId="video" />);
+    expect(video.currentTime).toBe(0.5);
+    expect(video.play).toHaveBeenCalled();
   });
 });

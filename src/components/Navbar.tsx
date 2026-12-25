@@ -119,7 +119,7 @@ const Navbar = () => {
             WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 75%, transparent 100%)',
           }}
         >
-          {mobileOpen && <AnimatedBackground src={menuLights.url} poster={menuLightsOff.url} playbackRate={1.3} testId="menu-background-video" className="object-[center_40%]" />}
+          <AnimatedBackground active={mobileOpen} startTime={0.5} src={menuLights.url} poster={menuLightsOff.url} playbackRate={1.3} testId="menu-background-video" className="object-[center_40%]" />
         </div>
 
         <div className="container mx-auto px-4 py-4 flex flex-col gap-4 relative z-10">

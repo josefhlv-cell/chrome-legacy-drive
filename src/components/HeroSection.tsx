@@ -4,11 +4,10 @@ import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import logoPardubice from "@/assets/logo-pardubice.webp";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import homeLights from "@/assets/home-lights.mp4.asset.json";
+import homeLightsOff from "@/assets/home-lights-off.webp.asset.json";
 
-// Stable public path is REQUIRED so the <link rel="preload"> in index.html
-// matches the actual request — this is what makes the LCP image discoverable
-// before the JS bundle parses. Hashing this asset would break LCP preload.
-const heroImage = "/hero-chrysler.webp";
+// The fallback is the unlit first frame, never the old illuminated photograph.
+const heroImage = homeLightsOff.url;
 
 const HeroSection = () => {
   const [visible, setVisible] = useState(false);
@@ -25,7 +24,7 @@ const HeroSection = () => {
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0">
         <img src={heroImage} alt="Chrysler - Dodge Pardubice" className="w-full h-full object-cover" width={1920} height={1297} fetchPriority="high" decoding="async" loading="eager" />
-        <AnimatedBackground src={homeLights.url} testId="home-background-video" />
+        <AnimatedBackground src={homeLights.url} poster={homeLightsOff.url} playbackRate={1.3} startTime={0.5} testId="home-background-video" />
         <div className="absolute inset-0" style={{
           background: 'linear-gradient(135deg, hsl(218 50% 7% / 0.95) 0%, hsl(218 50% 7% / 0.75) 40%, hsl(218 50% 7% / 0.3) 100%)',
         }} />

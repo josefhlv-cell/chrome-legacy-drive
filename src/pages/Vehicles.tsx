@@ -10,7 +10,7 @@ import VehicleCardSkeleton from "@/components/VehicleCardSkeleton";
 import BannerSlot from "@/components/BannerSlot";
 import WatchdogDialog from "@/components/WatchdogDialog";
 import CardBg from "@/components/CardBg";
-import heroBg from "@/assets/vozidla-hero.jpg.asset.json";
+import heroBg from "@/assets/vozidla-hero.webp.asset.json";
 import { absoluteAssetUrl } from "@/lib/assetUrl";
 import { useVehicles } from "@/hooks/useVehicles";
 

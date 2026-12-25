@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { X, Car, Wrench, BookOpen, ShieldCheck, Download, Smartphone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useHomeOverlay } from "@/lib/homeOverlay";
-import appPreview from "@/assets/app-preview.jpeg";
+import appPreview from "@/assets/chdp-garaz-screen.webp.asset.json";
+import { absoluteAssetUrl } from "@/lib/assetUrl";
 
 const SHOWN_KEY = "app-modal-shown";
 const AUTO_CLOSE_MS = 20000;
-
-const APP_MESSAGE =
-  "Milí zákazníci, naše aplikace CHDP Garáž je konečně ke stažení! Váš osobní kapesní servis vždy po ruce – objednání servisu, servisní knížka, náhradní díly, servisní intervaly a především online diagnostika vašeho vozu s podporou našich mechaniků, i když budete s vozem třeba mimo republiku. Budeme vaše podpora, ať jste kdekoliv. Stáhněte si ji ještě dnes a mějte celý servis v kapse.";
 
 const AppBanner = () => {
   const [open, setOpen] = useState(false);
@@ -98,87 +96,66 @@ const AppBanner = () => {
           onClick={close}
           role="dialog"
           aria-modal="true"
-          aria-label="Brzy spustíme naši aplikaci"
+          aria-label="CHDP Garáž"
         >
           <motion.div
             initial={{ y: 30, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 20, opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.3 }}
-            className="glass-card relative w-[95vw] md:w-[60vw] max-w-4xl p-6 md:p-8 border-primary/40 max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-primary/40 bg-background shadow-2xl font-montserrat"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Countdown header */}
-            <div className="flex items-center justify-between gap-3 mb-5 pb-4 pr-10 border-b border-primary/20">
-              {keepOpen ? (
-                <button
-                  onClick={close}
-                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm md:text-base font-semibold font-montserrat"
-                >
-                  Zavřít
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-3xl bg-[radial-gradient(ellipse_at_85%_35%,hsl(var(--primary)/0.24),transparent_65%)]" />
+            <div className="relative p-5 md:p-10">
+              <div className="mb-5 flex items-center justify-between gap-3 md:mb-8">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-foreground"><Car className="h-6 w-6" aria-hidden="true" /></span>
+                  <span className="text-sm font-semibold tracking-wide text-foreground">CHDP Garáž</span>
+                </div>
+                <button onClick={close} className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label="Zavřít">
+                  <X className="h-5 w-5" />
                 </button>
-              ) : (
-                <>
-                  <p className="text-sm md:text-base font-semibold tracking-wider text-primary font-montserrat">
-                    Zavře se za:{" "}
-                    <span className="text-foreground tabular-nums text-base md:text-lg">
-                      {secondsLeft}s
-                    </span>
-                  </p>
-                  <button
-                    onClick={handleKeepOpen}
-                    className="px-3 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors text-xs md:text-sm font-semibold font-montserrat whitespace-nowrap"
-                  >
-                    Nezavírat okno
-                  </button>
-                </>
-              )}
-              <button
-                onClick={close}
-                className="absolute top-3 right-3 text-muted-foreground hover:text-foreground transition-colors p-2 rounded-full hover:bg-primary/10"
-                aria-label="Zavřít"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+              </div>
 
-            <div className="flex flex-col md:flex-row items-center gap-6 md:gap-5">
-              <div className="flex-1 text-center md:text-left order-2 md:order-1">
-                <h2 className="text-lg md:text-xl font-bold text-foreground font-serif mb-3">
-                  Naše aplikace je tu!
-                </h2>
-                <p className="text-sm text-muted-foreground leading-relaxed font-montserrat">
-                  {APP_MESSAGE}
-                </p>
-                <div className="mt-4 flex flex-wrap justify-center md:justify-start gap-3">
-                  <a
-                    href="https://chryslerpardubice.site/__l5e/assets-v1/77ce6d1c-f5bd-416f-9bb9-788e36b96ff6/chdp-garaz-android.apk"
-                    download
-                    className="inline-block px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-semibold font-montserrat"
-                  >
-                    Stáhnout pro Android
-                  </a>
-                  <a
-                    href="https://apps.apple.com/app/id6807151165"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors text-sm font-semibold font-montserrat"
-                  >
-                    Stáhnout pro iOS
-                  </a>
+              <div className="grid items-center gap-x-10 gap-y-4 md:grid-cols-[minmax(0,1fr)_220px] md:gap-y-6">
+                <div className="md:col-start-1 md:row-start-1">
+                  <h2 className="font-serif text-3xl font-bold leading-tight text-foreground md:text-5xl">Vaše garáž.<br />Vždy po ruce.</h2>
+                  <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground md:mt-5 md:text-base">Servis, historie a péče o vůz v jedné aplikaci.</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2 md:col-start-1 md:row-start-2 md:gap-3">
+                  {[
+                    { Icon: Wrench, label: "Objednání servisu" },
+                    { Icon: BookOpen, label: "Servisní knížka" },
+                    { Icon: ShieldCheck, label: "Péče o vůz" },
+                  ].map(({ Icon, label }) => (
+                    <div key={label} className="flex flex-col items-center justify-center gap-2 rounded-xl border border-primary/30 bg-secondary/40 px-2 py-3 text-center md:gap-3 md:py-5">
+                      <Icon className="h-6 w-6 text-primary md:h-8 md:w-8" strokeWidth={1.5} aria-hidden="true" />
+                      <span className="text-[11px] font-medium leading-snug text-foreground md:text-xs">{label}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mx-auto w-[106px] rounded-[20px] border border-primary/50 bg-secondary p-1 shadow-xl md:col-start-2 md:row-span-3 md:row-start-1 md:w-[210px] md:rounded-[30px] md:p-2">
+                  <img src={absoluteAssetUrl(appPreview.url)} alt="Skutečná obrazovka aplikace CHDP Garáž – Virtuální garáž" className="block h-auto w-full rounded-[15px] md:rounded-[23px]" width={768} height={1511} loading="eager" decoding="async" />
+                </div>
+
+                <div className="md:col-start-1 md:row-start-3">
+                  <div className="grid gap-2 sm:grid-cols-2 md:gap-3">
+                    <a href="https://chryslerpardubice.site/__l5e/assets-v1/77ce6d1c-f5bd-416f-9bb9-788e36b96ff6/chdp-garaz-android.apk" download className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+                      <Download className="h-4 w-4 shrink-0" aria-hidden="true" />Stáhnout pro Android
+                    </a>
+                    <a href="https://apps.apple.com/app/id6807151165" target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary/60 bg-background/50 px-3 py-3 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10">
+                      <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />Stáhnout pro iOS
+                    </a>
+                  </div>
+                  <button onClick={close} className="mx-auto mt-2 block min-h-11 text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Pokračovat na web</button>
                 </div>
               </div>
-              <div className="shrink-0 w-40 md:w-44 order-1 md:order-2">
-                <img
-                  src={appPreview}
-                  alt="Ukázka mobilní aplikace Chrysler - Dodge Pardubice"
-                  className="w-full rounded-xl border border-primary/30 shadow-[0_10px_30px_rgba(0,0,0,0.4)]"
-                  width={360}
-                  height={1152}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                />
+
+              <div className="mt-3 flex min-h-8 items-center justify-between gap-3 border-t border-primary/15 pt-3 text-[10px] text-muted-foreground md:mt-6 md:text-xs">
+                <span>{keepOpen ? "Prozkoumejte aplikaci v klidu." : <>Zavře se za <span className="tabular-nums">{secondsLeft} s</span></>}</span>
+                {!keepOpen && <button onClick={handleKeepOpen} className="min-h-8 rounded-lg px-2 text-foreground transition-colors hover:bg-primary/10">Nezavírat okno</button>}
               </div>
             </div>
           </motion.div>

@@ -39,4 +39,6 @@
 # Czech advertising voiceover
 - [x] Create the Czech voiceover with requested Chrajzler pronunciation in opening and spoken domain; preserve silent original, align four phrases to scenes, verify H.264/AAC 1080×1920 20-second MP4 and unchanged video stream. Automatic transcription checks wording; human listening remains the user review.
 
-- [ ] Extend the standalone advertisement to about 30 seconds, include the full owner-approved powertrain guarantee and continuous Czech narration without artificial gaps; verify audio, text and final MP4 while preserving previous versions.
+- [ ] Picture revision with the full guarantee awaits the user asking to resume after Stop; previous video versions preserved, full continuous narration prepared.
+
+- [x] Provide a new full warranty voiceover with explicit Czech ram pronunciation instructions; WAV 20.48 seconds and automatic transcript verifies full text including RAM, warranty numbers and domain. Human pronunciation review awaits user listening. Picture revision was stopped by the user; do not restart rendering without a request.

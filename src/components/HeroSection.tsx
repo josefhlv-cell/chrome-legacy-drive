@@ -27,7 +27,7 @@ const HeroSection = () => {
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0">
         <img src={heroImage} alt="Chrysler - Dodge Pardubice" className="w-full h-full object-cover" width={1920} height={1297} fetchPriority="high" decoding="async" loading="eager" />
-        <AnimatedBackground active={!covered} src={absoluteAssetUrl(homeLights.url)} poster={heroImage} playbackRate={1.3} startTime={0.5} testId="home-background-video" />
+        <AnimatedBackground active={!covered} src={absoluteAssetUrl(homeLights.url)} poster={heroImage} playbackRate={1.7} startTime={0.5} testId="home-background-video" />
         <div className="absolute inset-0" style={{
           background: 'linear-gradient(135deg, hsl(218 50% 7% / 0.95) 0%, hsl(218 50% 7% / 0.75) 40%, hsl(218 50% 7% / 0.3) 100%)',
         }} />

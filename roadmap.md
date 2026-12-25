@@ -42,3 +42,8 @@
 - [ ] Picture revision with the full guarantee awaits the user asking to resume after Stop; previous video versions preserved, full continuous narration prepared.
 
 - [x] Provide a new full warranty voiceover with explicit Czech ram pronunciation instructions; WAV 20.48 seconds and automatic transcript verifies full text including RAM, warranty numbers and domain. Human pronunciation review awaits user listening. Picture revision was stopped by the user; do not restart rendering without a request.
+
+# Vehicle-card brand lights
+- [x] Add newest owner logos as lightweight transparent backgrounds behind card text, with one gentle illumination per appearance.
+- [x] Increase home and menu ignition playback to 1.7× without changing darkening or desaturation.
+- [x] Verify all four brands in mobile/desktop browser using simulated vehicle responses, peak/fade/reduced-motion and repeated menu animation; 17 regression tests and build pass. Physical iPhone and separately hosted chrysler.cz remain unverified; unpublished.

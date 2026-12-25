@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .vehicle-brand-glow img {
+    opacity: 0;
+    filter: drop-shadow(0 0 10px hsl(var(--primary) / 0.35));
+  }
+  .vehicle-brand-glow-playing {
+    animation: vehicle-brand-illumination 3s ease-in-out both;
+  }
+  .vehicle-card-info { text-shadow: 0 1px 3px hsl(var(--background) / 0.9); }
+  @keyframes vehicle-brand-illumination {
+    0%, 100% { opacity: 0; }
+    25%, 55% { opacity: 0.12; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vehicle-brand-glow { display: none; }
+  }
+}
+
 /* Fonts are self-hosted and declared in index.html <style> for zero render-blocking */
 
 @layer base {

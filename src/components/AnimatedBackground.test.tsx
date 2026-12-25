@@ -29,9 +29,9 @@ describe("decorative background playback", () => {
     expect(video.loop).toBe(false);
   });
   it("applies faster playback and the unlit poster before playback", () => {
-    render(<AnimatedBackground src="/clip.mp4" poster="/lights-off.webp" playbackRate={1.3} testId="video" />);
+    render(<AnimatedBackground src="/clip.mp4" poster="/lights-off.webp" playbackRate={1.7} testId="video" />);
     const video = screen.getByTestId("video") as HTMLVideoElement;
-    expect(video.playbackRate).toBe(1.3);
+    expect(video.playbackRate).toBe(1.7);
     expect(video.getAttribute("poster")).toBe("/lights-off.webp");
   });
   it("preloads a closed menu without playing, then skips the idle opening", () => {

@@ -8,6 +8,7 @@ import { useCompare } from "@/contexts/CompareContext";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { optimizeImage, buildSrcSet } from "@/lib/imageOptimizer";
 import logoPardubice from "@/assets/logo-pardubice.webp";
+import VehicleBrandGlow from "@/components/VehicleBrandGlow";
 
 interface VehicleCardProps {
   vehicle: DbVehicle;
@@ -121,7 +122,9 @@ const VehicleCard = ({ vehicle, index = 0 }: VehicleCardProps) => {
 
         </div>
 
-        <div className="p-5 flex flex-col flex-grow">
+        <div className="relative isolate p-5 flex flex-col flex-grow vehicle-card-info">
+          <VehicleBrandGlow name={vehicle.name} />
+          <div className="relative z-10 flex flex-col flex-grow">
           <h3 className="text-lg font-bold text-foreground tracking-wide font-serif line-clamp-2">{vehicle.name}</h3>
 
           <div className="flex flex-col gap-1.5 mt-3 text-xs text-muted-foreground font-montserrat">
@@ -151,6 +154,7 @@ const VehicleCard = ({ vehicle, index = 0 }: VehicleCardProps) => {
                 S DPH: {formatPrice(priceWithVatFromNet(vehicle.price_with_vat))}
               </p>
             )}
+          </div>
           </div>
         </div>
       </Link>

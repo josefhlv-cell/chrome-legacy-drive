@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Play } from "lucide-react";
 import logoPardubice from "@/assets/logo-pardubice.webp";
+import AnimatedBackground from "@/components/AnimatedBackground";
+import menuLights from "@/assets/menu-lights.mp4.asset.json";
 
 // Pending-replay flag is read by IntroAnimation when it mounts on the homepage.
 const REPLAY_FLAG = "intro:replay-pending";
@@ -81,6 +83,9 @@ const Navbar = () => {
 
         <button
           className="md:hidden text-foreground"
+          aria-label={mobileOpen ? "Zavřít nabídku" : "Otevřít nabídku"}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-navigation"
           onClick={() => setMobileOpen(!mobileOpen)}
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -89,6 +94,8 @@ const Navbar = () => {
 
       {/* CSS-only mobile menu transition (no framer-motion) */}
       <div
+        id="mobile-navigation"
+        aria-hidden={!mobileOpen}
         className="md:hidden border-t border-border/30 overflow-hidden transition-all duration-300 ease-out relative"
         style={{
           maxHeight: mobileOpen ? '400px' : '0',
@@ -110,7 +117,9 @@ const Navbar = () => {
             maskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 75%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 30%, black 75%, transparent 100%)',
           }}
-        />
+        >
+          {mobileOpen && <AnimatedBackground src={menuLights.url} testId="menu-background-video" className="object-[center_40%]" />}
+        </div>
 
         <div className="container mx-auto px-4 py-4 flex flex-col gap-4 relative z-10">
           {navItems.map((item) => (
@@ -118,6 +127,7 @@ const Navbar = () => {
               key={item.path}
               to={item.path}
               onClick={() => setMobileOpen(false)}
+              tabIndex={mobileOpen ? 0 : -1}
               className="text-sm font-semibold tracking-[0.12em] uppercase text-foreground/70 hover:text-primary transition-colors font-montserrat"
             >
               {item.label}

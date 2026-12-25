@@ -6,7 +6,7 @@ import { trackTourEvent } from "../lib/tourAnalytics";
 import { buildShareUrl } from "../lib/tourUrlState";
 import pacificaGlbAsset from "./pacifica.glb.asset.json";
 import pacificaUsdzAsset from "./pacifica.usdz.asset.json";
-import { absoluteAssetUrl } from "./pacificaModels";
+import { absoluteAssetUrl } from "@/lib/assetUrl";
 
 /**
  * Základní modely Chrysler Pacifica.

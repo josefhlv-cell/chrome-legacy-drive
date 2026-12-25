@@ -5,12 +5,15 @@ import logoPardubice from "@/assets/logo-pardubice.webp";
 import AnimatedBackground from "@/components/AnimatedBackground";
 import homeLights from "@/assets/home-lights.mp4.asset.json";
 import homeLightsOff from "@/assets/home-lights-off.webp.asset.json";
+import { absoluteAssetUrl } from "@/lib/assetUrl";
+import { useHomeCovered } from "@/lib/homeOverlay";
 
 // The fallback is the unlit first frame, never the old illuminated photograph.
-const heroImage = homeLightsOff.url;
+const heroImage = absoluteAssetUrl(homeLightsOff.url);
 
 const HeroSection = () => {
   const [visible, setVisible] = useState(false);
+  const covered = useHomeCovered();
   // Returns false while the setting is still loading, so the button never flashes
   // before we know whether the feature is on.
   const tourEnabled = useFeatureFlag("feature_pacifica_tour_enabled");
@@ -24,7 +27,7 @@ const HeroSection = () => {
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0">
         <img src={heroImage} alt="Chrysler - Dodge Pardubice" className="w-full h-full object-cover" width={1920} height={1297} fetchPriority="high" decoding="async" loading="eager" />
-        <AnimatedBackground src={homeLights.url} poster={homeLightsOff.url} playbackRate={1.3} startTime={0.5} testId="home-background-video" />
+        <AnimatedBackground active={!covered} src={absoluteAssetUrl(homeLights.url)} poster={heroImage} playbackRate={1.3} startTime={0.5} testId="home-background-video" />
         <div className="absolute inset-0" style={{
           background: 'linear-gradient(135deg, hsl(218 50% 7% / 0.95) 0%, hsl(218 50% 7% / 0.75) 40%, hsl(218 50% 7% / 0.3) 100%)',
         }} />

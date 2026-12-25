@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useHomeOverlay } from "@/lib/homeOverlay";
 
 // Use sessionStorage so the intro plays once per browser session
 // (i.e. on each new tab/window opening) but not on every navigation.
@@ -14,6 +15,7 @@ const IntroAnimation = () => {
   const [show, setShow] = useState(false);
   const [fading, setFading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useHomeOverlay("intro", show && !fading);
 
   const dismiss = useCallback(() => {
     if (fading) return;

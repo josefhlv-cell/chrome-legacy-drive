@@ -19,20 +19,7 @@
  */
 import pacificaGlbAsset from "./pacifica.glb.asset.json";
 import pacificaUsdzAsset from "./pacifica.usdz.asset.json";
-
-/**
- * Kanonický host, kde Lovable CDN skutečně servíruje `/__l5e/assets-v1/...`.
- *
- * PROČ: web běží i na vlastní domény (chrysler.cz na Vercelu), kde tato cesta
- * neexistuje a vrací 404 — iOS Quick Look pak jen otevře chybovou stránku.
- * Relativní URL z `.asset.json` proto převádíme na absolutní odkaz na CDN,
- * které posílá správný MIME typ i `Access-Control-Allow-Origin: *`.
- */
-const ASSET_CDN_ORIGIN = "https://chrysler-cz.lovable.app";
-
-/** Doplní CDN origin u interních asset cest; externí URL nechá být. */
-export const absoluteAssetUrl = (url: string): string =>
-  url.startsWith("/__l5e/") ? `${ASSET_CDN_ORIGIN}${url}` : url;
+import { absoluteAssetUrl } from "@/lib/assetUrl";
 
 /** Fyzické rozměry HQ masteru v metrech — referenční hodnoty pro varianty. */
 export const PACIFICA_DIMENSIONS_M = {

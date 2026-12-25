@@ -9,15 +9,16 @@ import moparAsset from "@/assets/dily/mopar.png.asset.json";
 import vinAsset from "@/assets/dily/vin.jpg.asset.json";
 import doruceniAsset from "@/assets/dily/doruceni.jpg.asset.json";
 import aftermarketAsset from "@/assets/dily/aftermarket.jpg.asset.json";
+import { absoluteAssetUrl } from "@/lib/assetUrl";
 import { trackPhoneClick } from "@/lib/trackPhoneClick";
 
 const APP_URL = "https://chryslerpardubice.site/";
 
 const advantages = [
-  { icon: ShieldCheck, title: "Originální Mopar díly", desc: "Dodáváme originální díly Mopar pro všechny modely Chrysler a Dodge.", bg: moparAsset.url, variant: "logo" as const },
-  { icon: Search, title: "Vyhledávání podle VIN", desc: "Přesná identifikace dílu podle VIN kódu vašeho vozu — žádné omyly.", bg: vinAsset.url, variant: "photo" as const },
-  { icon: Truck, title: "Rychlé dodání", desc: "Díly ze skladu v EU obvykle do 3–5 pracovních dnů.", bg: doruceniAsset.url, variant: "logo" as const },
-  { icon: Package, title: "Aftermarket alternativy", desc: "Nabízíme i kvalitní aftermarket díly za příznivější cenu.", bg: aftermarketAsset.url, variant: "photo" as const },
+  { icon: ShieldCheck, title: "Originální Mopar díly", desc: "Dodáváme originální díly Mopar pro všechny modely Chrysler a Dodge.", bg: absoluteAssetUrl(moparAsset.url), variant: "logo" as const },
+  { icon: Search, title: "Vyhledávání podle VIN", desc: "Přesná identifikace dílu podle VIN kódu vašeho vozu — žádné omyly.", bg: absoluteAssetUrl(vinAsset.url), variant: "photo" as const },
+  { icon: Truck, title: "Rychlé dodání", desc: "Díly ze skladu v EU obvykle do 3–5 pracovních dnů.", bg: absoluteAssetUrl(doruceniAsset.url), variant: "logo" as const },
+  { icon: Package, title: "Aftermarket alternativy", desc: "Nabízíme i kvalitní aftermarket díly za příznivější cenu.", bg: absoluteAssetUrl(aftermarketAsset.url), variant: "photo" as const },
 ];
 
 

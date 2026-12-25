@@ -11,6 +11,7 @@ import BannerSlot from "@/components/BannerSlot";
 import WatchdogDialog from "@/components/WatchdogDialog";
 import CardBg from "@/components/CardBg";
 import heroBg from "@/assets/vozidla-hero.jpg.asset.json";
+import { absoluteAssetUrl } from "@/lib/assetUrl";
 import { useVehicles } from "@/hooks/useVehicles";
 
 const sortOptions = [
@@ -45,7 +46,7 @@ const VehiclesPage = () => {
       <div className="pt-24 pb-16">
         <div className="mx-auto w-full max-w-[1920px] px-4 md:px-12">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative overflow-hidden rounded-lg mb-6 px-4 py-8 md:px-8 md:py-12">
-            <CardBg src={heroBg.url} position="center 45%" />
+            <CardBg src={absoluteAssetUrl(heroBg.url)} position="center 45%" />
             <div className="relative">
               <h1 className="section-heading">Skladové vozy</h1>
               <p className="section-subheading mt-2">Pečlivě vybrané vozy Chrysler - Dodge připravené k předání</p>

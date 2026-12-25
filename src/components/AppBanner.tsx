@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useHomeOverlay } from "@/lib/homeOverlay";
 import appPreview from "@/assets/app-preview.jpeg";
 
 const SHOWN_KEY = "app-modal-shown";
@@ -15,6 +16,7 @@ const AppBanner = () => {
   const [keepOpen, setKeepOpen] = useState(false);
   const timerRef = useRef<number | null>(null);
   const intervalRef = useRef<number | null>(null);
+  useHomeOverlay("app", open);
 
   const clearTimers = () => {
     if (timerRef.current) {

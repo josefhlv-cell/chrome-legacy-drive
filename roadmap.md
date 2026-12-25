@@ -35,3 +35,6 @@
 - [x] Automatically persist one admin-only last-edited layout in Lovable Cloud and reuse it with current vehicle placeholders; no template picker required.
 - [x] Verify authenticated editing, geometry, logo upload, undo/redo, autosave/reload and reuse for another vehicle; mobile preview and legacy flyer retained.
 - [x] Verify one-page landscape PDF download and portrait browser-print PDF visually; reject clipped text, tests and build pass. Physical printer and iPhone share sheet remain unverified.
+
+# Czech advertising voiceover
+- [x] Create the Czech voiceover with requested Chrajzler pronunciation in opening and spoken domain; preserve silent original, align four phrases to scenes, verify H.264/AAC 1080×1920 20-second MP4 and unchanged video stream. Automatic transcription checks wording; human listening remains the user review.

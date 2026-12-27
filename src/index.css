@@ -24,6 +24,8 @@
 
 @layer base {
   :root {
+    --bottom-dock-height: 52px;
+
     /* Chrysler Deep Navy Heritage */
     --background: 218 45% 7%;
     --foreground: 210 30% 95%;

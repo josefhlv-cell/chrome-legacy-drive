@@ -61,7 +61,10 @@ const LiveChatWidget = () => {
   return (
     <>
       {open && (
-        <div className="fixed bottom-24 right-4 sm:right-6 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-border/60 bg-background/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+        <div
+          style={{ bottom: "calc(var(--bottom-dock-height, 52px) + 5.5rem)" }}
+          className="fixed right-4 sm:right-6 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-border/60 bg-background/95 backdrop-blur-xl shadow-2xl overflow-hidden"
+        >
           <div className="flex items-center justify-between px-4 py-3 bg-secondary/50 border-b border-border/60">
             <span className="text-sm font-bold text-foreground font-montserrat">Napište nám</span>
             <button onClick={() => setOpen(false)} aria-label="Zavřít chat" className="text-muted-foreground hover:text-foreground">
@@ -113,7 +116,8 @@ const LiveChatWidget = () => {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-label="Otevřít chat"
-        className="fixed bottom-6 right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
+        style={{ bottom: "calc(var(--bottom-dock-height, 52px) + 1rem)" }}
+        className="fixed right-4 sm:right-6 z-50 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
       >
         {open ? <X className="w-6 h-6" /> : <Mail className="w-6 h-6" />}
       </button>

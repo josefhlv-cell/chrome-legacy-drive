@@ -6,6 +6,7 @@ import MobileViewToggle from "@/components/MobileViewToggle";
 const Footer = () => (
   <footer className="border-t border-border" style={{
     background: 'linear-gradient(180deg, hsl(218 45% 8%), hsl(218 50% 6%))',
+    paddingBottom: 'var(--bottom-dock-height, 52px)',
   }}>
     <div className="container mx-auto px-4 py-16">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-10">

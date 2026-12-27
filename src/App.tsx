@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { LazyMotion, domAnimation } from "framer-motion";
@@ -48,6 +48,30 @@ const PageTracker = () => {
   return null;
 };
 
+const BottomDock = () => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      document.documentElement.style.setProperty("--bottom-dock-height", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="fixed bottom-0 inset-x-0 z-[90] flex flex-col pb-[env(safe-area-inset-bottom)] bg-background/95">
+      <AppDownloadBar />
+      <CompareBar />
+    </div>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -82,10 +106,7 @@ const App = () => (
             </Routes>
           </Suspense>
           <LiveChatWidget />
-          <div className="fixed bottom-0 inset-x-0 z-[90] flex flex-col pb-[env(safe-area-inset-bottom)] bg-background/95">
-            <AppDownloadBar />
-            <CompareBar />
-          </div>
+          <BottomDock />
           </CompareProvider>
         </BrowserRouter>
       </TooltipProvider>

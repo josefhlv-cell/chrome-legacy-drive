@@ -138,6 +138,17 @@ const ContactPage = () => {
                   <p>Sobota – Neděle: Zavřeno</p>
                 </div>
               </div>
+
+              <div className="glass-card p-6 mt-6">
+                <h3 className="text-sm font-bold tracking-wider text-foreground mb-3">CHDP s.r.o</h3>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p>Sídlo provozovny: Lukovna 11, 53304 Sezemice</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    <p>IČ: 27527638</p>
+                    <p>DIČ: CZ27527638</p>
+                  </div>
+                </div>
+              </div>
             </motion.div>
 
             {/* Pravý sloupec - Kontaktní formulář */}
